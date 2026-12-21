@@ -8,6 +8,9 @@ export default function Login() {
   const [form, setForm] = useState({ usuario: "", password: "" });
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [verPassword, setVerPassword] = useState(false);
+  const [mayusculas, setMayusculas] = useState(false);
+  const revisarMayusculas = (e) => setMayusculas(Boolean(e.getModifierState?.("CapsLock")));
 
   const cambiar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
 
@@ -55,8 +58,16 @@ export default function Login() {
           </div>
           <div>
             <label htmlFor="password" className="etiqueta">Contraseña</label>
-            <input id="password" type="password" className="campo" autoComplete="current-password" maxLength={200} required
-              value={form.password} onChange={cambiar("password")} />
+            <input id="password" type={verPassword ? "text" : "password"} className="campo" autoComplete="current-password"
+              maxLength={200} required value={form.password} onChange={cambiar("password")}
+              onKeyUp={revisarMayusculas} onKeyDown={revisarMayusculas} />
+            <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={verPassword} onChange={(e) => setVerPassword(e.target.checked)} />
+              Mostrar contraseña
+            </label>
+            {mayusculas && (
+              <p className="mt-1 text-sm font-semibold text-amber-700">Bloq Mayús está activado.</p>
+            )}
           </div>
 
           <Mensaje>{error}</Mensaje>

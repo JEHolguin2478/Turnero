@@ -14,14 +14,31 @@ final class Turnos
         JOIN servicios sv ON sv.id = t.servicio_id
         JOIN consultorios c ON c.id = t.consultorio_id';
 
+    /** Sedes que el usuario puede usar: solo la suya si tiene sede fija; todas si no. */
     public static function sedes(): array
     {
+        $propia = Auth::user()['sede_id'] ?? null;
+        if ($propia !== null) {
+            return Db::all('SELECT id, nombre FROM sedes WHERE id = ?', [$propia]);
+        }
         return Db::all('SELECT id, nombre FROM sedes WHERE activa = 1 ORDER BY nombre');
     }
 
-    /** Sede con la que trabaja el equipo (encabezado X-Sede). */
+    /**
+     * Sede con la que se trabaja. Un usuario con sede fija SIEMPRE trabaja en la suya:
+     * se ignora lo que envíe el navegador, así no puede consultar ni modificar otra sede.
+     * Los demás usan la sede elegida en el equipo (encabezado X-Sede).
+     */
     public static function sede(): array
     {
+        $propia = Auth::user()['sede_id'] ?? null;
+        if ($propia !== null) {
+            $sede = Db::one('SELECT id, nombre FROM sedes WHERE id = ?', [$propia]);
+            if ($sede === null) {
+                throw new ApiError(403, 'La sede asignada a tu usuario ya no existe. Pide al administrador que la revise.');
+            }
+            return $sede;
+        }
         $id = Http::sedeSolicitada();
         if ($id === '') {
             throw new ApiError(422, 'Selecciona la sede en la que estás trabajando.');
@@ -172,6 +189,8 @@ final class Turnos
             'nombre' => self::nombreCorto($row['paciente_nombre']),
             'consultorio' => $row['consultorio'],
             'piso' => $row['piso'],
+            'servicio' => $row['servicio'],
+            'llamado_en' => $row['llamado_en'],
             'llamadas' => (int) $row['llamadas'],
             'ultimo_llamado_en' => $row['ultimo_llamado_en'],
         ];
@@ -234,6 +253,115 @@ final class Turnos
                 'espera_promedio_min' => $r['espera_promedio_min'] === null ? null : (float) $r['espera_promedio_min'],
             ], $porServicio),
             'tiempos' => array_map(static fn ($v) => $v === null ? null : (float) $v, $tiempos),
+        ];
+    }
+
+    /**
+     * Panel principal: la jornada de hoy sumando todas las sedes, sin filtro de sede.
+     * Compara con ayer hasta esta misma hora para que la comparación sea justa a mitad del día.
+     */
+    public static function dashboard(): array
+    {
+        $hoy = Db::hoy();
+        $ayer = date('Y-m-d', strtotime('-1 day'));
+        $ayerHastaAhora = Db::ahora(-86400);
+        $minutos = static fn (string $desde, string $hasta): string => "(julianday($hasta) - julianday($desde)) * 1440";
+        $num = static fn ($v): ?float => $v === null ? null : round((float) $v, 1);
+
+        $estados = array_fill_keys(['espera', 'llamado', 'atendido', 'ausente', 'cancelado'], 0);
+        foreach (Db::all('SELECT estado, COUNT(*) AS total FROM turnos WHERE fecha = ? GROUP BY estado', [$hoy]) as $row) {
+            $estados[$row['estado']] = (int) $row['total'];
+        }
+
+        $tiemposDe = static fn (string $fecha, string $hasta): array => Db::one(
+            "SELECT AVG({$minutos('creado_en', 'llamado_en')}) AS espera,
+                    MAX({$minutos('creado_en', 'llamado_en')}) AS espera_max,
+                    AVG(CASE WHEN estado = 'atendido' THEN {$minutos('llamado_en', 'finalizado_en')} END) AS atencion,
+                    COUNT(*) AS llamados
+             FROM turnos WHERE fecha = ? AND llamado_en IS NOT NULL AND llamado_en <= ?",
+            [$fecha, $hasta]
+        );
+        $tHoy = $tiemposDe($hoy, Db::ahora());
+        $tAyer = $tiemposDe($ayer, $ayerHastaAhora);
+        $ayerTotal = (int) Db::one('SELECT COUNT(*) AS n FROM turnos WHERE fecha = ? AND creado_en <= ?', [$ayer, $ayerHastaAhora])['n'];
+
+        // Serie por hora (6 a. m. a 7 p. m.) para las mini gráficas de las tarjetas.
+        $horas = range(6, 19);
+        $serie = static function (string $sql) use ($hoy, $horas): array {
+            $porHora = [];
+            foreach (Db::all($sql, [$hoy]) as $row) {
+                $porHora[(int) $row['h']] = $row['v'] === null ? null : round((float) $row['v'], 1);
+            }
+            return array_map(static fn (int $h) => $porHora[$h] ?? null, $horas);
+        };
+        $hora = static fn (string $col): string => "CAST(strftime('%H', $col) AS INTEGER)";
+        $series = [
+            'registrados' => $serie("SELECT {$hora('creado_en')} AS h, COUNT(*) AS v FROM turnos WHERE fecha = ? GROUP BY h"),
+            'atendidos' => $serie("SELECT {$hora('finalizado_en')} AS h, COUNT(*) AS v FROM turnos
+                                   WHERE fecha = ? AND estado = 'atendido' GROUP BY h"),
+            'espera' => $serie("SELECT {$hora('llamado_en')} AS h, AVG({$minutos('creado_en', 'llamado_en')}) AS v FROM turnos
+                                WHERE fecha = ? AND llamado_en IS NOT NULL GROUP BY h"),
+            'atencion' => $serie("SELECT {$hora('finalizado_en')} AS h, AVG({$minutos('llamado_en', 'finalizado_en')}) AS v
+                                  FROM turnos WHERE fecha = ? AND estado = 'atendido' GROUP BY h"),
+        ];
+
+        $porSede = Db::all(
+            "SELECT s.id, s.nombre, COUNT(t.id) AS total, COALESCE(SUM(t.estado = 'atendido'), 0) AS atendidos,
+                    COALESCE(SUM(t.estado = 'espera'), 0) AS en_espera
+             FROM sedes s LEFT JOIN turnos t ON t.sede_id = s.id AND t.fecha = ?
+             WHERE s.activa = 1 GROUP BY s.id, s.nombre ORDER BY atendidos DESC, total DESC, s.nombre",
+            [$hoy]
+        );
+        $porServicio = Db::all(
+            "SELECT sv.nombre AS servicio, COUNT(*) AS total, SUM(t.estado = 'atendido') AS atendidos,
+                    AVG({$minutos('t.creado_en', 't.llamado_en')}) AS espera
+             FROM turnos t JOIN servicios sv ON sv.id = t.servicio_id
+             WHERE t.fecha = ? GROUP BY sv.id, sv.nombre ORDER BY total DESC LIMIT 6",
+            [$hoy]
+        );
+        // Consultorios con movimiento hoy: el que está atendiendo, cuántos lleva y cuántos esperan.
+        $consultorios = Db::all(
+            "SELECT c.id, c.nombre, c.piso, s.nombre AS sede,
+                    SUM(t.estado = 'atendido') AS atendidos, SUM(t.estado = 'espera') AS en_espera,
+                    MAX(CASE WHEN t.estado = 'llamado' THEN t.numero END) AS en_atencion,
+                    MAX(CASE WHEN t.estado = 'llamado' THEN sv.nombre END) AS servicio_actual
+             FROM turnos t
+             JOIN consultorios c ON c.id = t.consultorio_id
+             JOIN sedes s ON s.id = c.sede_id
+             JOIN servicios sv ON sv.id = t.servicio_id
+             WHERE t.fecha = ?
+             GROUP BY c.id, c.nombre, c.piso, s.nombre
+             ORDER BY (en_atencion IS NULL), en_espera DESC, atendidos DESC, s.nombre, c.nombre",
+            [$hoy]
+        );
+
+        return [
+            'fecha' => $hoy,
+            'actualizado' => Db::ahora(),
+            'total' => array_sum($estados),
+            'total_ayer' => $ayerTotal,
+            'por_estado' => $estados,
+            'tiempos' => [
+                'espera_promedio_min' => $num($tHoy['espera']),
+                'espera_maxima_min' => $num($tHoy['espera_max']),
+                'atencion_promedio_min' => $num($tHoy['atencion']),
+                'espera_promedio_ayer_min' => $num($tAyer['espera']),
+                'atencion_promedio_ayer_min' => $num($tAyer['atencion']),
+            ],
+            'series' => ['horas' => $horas] + $series,
+            'por_sede' => array_map(static fn (array $r): array => [
+                'id' => $r['id'], 'nombre' => $r['nombre'], 'total' => (int) $r['total'],
+                'atendidos' => (int) $r['atendidos'], 'en_espera' => (int) $r['en_espera'],
+            ], $porSede),
+            'por_servicio' => array_map(static fn (array $r): array => [
+                'servicio' => $r['servicio'], 'total' => (int) $r['total'],
+                'atendidos' => (int) $r['atendidos'], 'espera_promedio_min' => $num($r['espera']),
+            ], $porServicio),
+            'consultorios' => array_map(static fn (array $r): array => [
+                'id' => (int) $r['id'], 'nombre' => $r['nombre'], 'piso' => $r['piso'], 'sede' => $r['sede'],
+                'atendidos' => (int) $r['atendidos'], 'en_espera' => (int) $r['en_espera'],
+                'en_atencion' => $r['en_atencion'], 'servicio_actual' => $r['servicio_actual'],
+            ], $consultorios),
         ];
     }
 

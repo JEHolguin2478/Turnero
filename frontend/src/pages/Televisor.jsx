@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { inicioPorRol, useAuth } from "../lib/auth";
+import { Icono } from "../components/Iconos";
+import { formatoHora } from "../lib/formato";
 import { usePolling } from "../lib/usePolling";
 import { SelectorSede, useSede } from "../lib/sede";
 
@@ -85,102 +87,159 @@ export default function Televisor() {
   }
 
   const principal = data?.en_curso[0];
-  const otros = data?.en_curso.slice(1) ?? [];
+  const enAtencion = data?.en_curso ?? [];
+  const recientes = data?.recientes ?? [];
+  const resaltado = principal && destacado === principal.id;
+  const nombreSede = data?.sede ?? sede?.nombre ?? "";
+  const CONTROL = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800";
 
   return (
-    <div className="flex min-h-screen flex-col bg-marca-950 text-white">
-      <header className="flex items-center justify-between gap-4 bg-white px-8 py-4 text-marca-900">
-        <img src="./zonamedica-logo.png?v=2" alt="Zonamedica IPS" className="h-12 w-auto" />
-        <div className="text-center">
-          <p className="text-2xl font-bold">{data?.sede ?? sede?.nombre ?? ""}</p>
-          <p className="text-sm text-slate-500">{capitalizar(fecha.format(ahora))}</p>
+    <div className="flex h-screen min-h-[640px] flex-col overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200/70 text-slate-900">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 border-b border-slate-200 bg-white px-8 py-4">
+        <div className="flex items-center gap-4">
+          <img src="./zonamedica-logo.png?v=2" alt="Zonamedica IPS" className="h-11 w-auto" />
+          <span className="text-slate-300">•</span>
+          <p className="whitespace-nowrap text-xl font-semibold text-slate-900">Turnero Ocupacional</p>
         </div>
-        <p className="text-4xl font-black tabular-nums">{reloj.format(ahora)}</p>
+        <p className="whitespace-nowrap text-xl text-slate-600">
+          {nombreSede} <span className="px-1.5 text-slate-300">•</span> Pantalla de Turnos
+        </p>
+        <p className="flex items-center justify-end gap-2.5 whitespace-nowrap text-xl text-slate-600">
+          <Icono nombre="reloj" className="h-6 w-6 text-slate-500" />
+          {capitalizar(fecha.format(ahora))}
+          <span className="text-slate-300">•</span>
+          <span className="font-semibold tabular-nums text-slate-900">{reloj.format(ahora)}</span>
+        </p>
       </header>
 
-      <main className="grid flex-1 gap-6 p-8 xl:grid-cols-[1.6fr_1fr]">
+      <main className="grid min-h-0 flex-1 gap-8 px-8 py-8 xl:grid-cols-[1fr_1.05fr]">
+        {/* Llamado actual */}
         <section
-          className={`flex flex-col justify-center rounded-3xl p-10 transition-colors duration-700 ${
-            principal && destacado === principal.id ? "bg-accion-600" : "bg-marca-800"
-          }`}
           aria-live="assertive"
+          className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_2px_4px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.08)] transition-all duration-700 ${
+            resaltado ? "border-accion-500 ring-4 ring-accion-500/30" : "border-slate-200"
+          }`}
         >
-          <p className="text-2xl font-semibold uppercase tracking-widest text-marca-100">Turno llamado</p>
+          <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-7 py-5">
+            <h2 className="text-[28px] font-semibold text-slate-900">Llamado actual</h2>
+            <span className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-lg font-medium transition-colors ${
+              resaltado ? "border-accion-500 bg-accion-50 text-accion-700" : "border-slate-300 bg-slate-50 text-slate-700"}`}>
+              <Icono nombre="campana" className={`h-5 w-5 ${resaltado ? "animate-bounce" : ""}`} />
+              Turno llamado actual
+            </span>
+          </div>
+
           {principal ? (
-            <>
-              <p className="mt-4 text-[clamp(5rem,13vw,11rem)] font-black leading-none tracking-tight">{principal.numero}</p>
-              <p className="mt-4 text-5xl font-bold">{principal.nombre}</p>
-              <p className="mt-6 text-4xl text-marca-100">
-                {principal.consultorio} · <span className="font-bold text-white">{principal.piso}</span>
+            <div className="flex min-h-0 flex-1 flex-col px-7 py-6">
+              <div className="flex-1 space-y-5">
+                <Dato etiqueta="Código de turno">
+                  <span className="text-[clamp(3rem,5.5vw,4.5rem)] font-bold leading-none tracking-tight text-slate-900">
+                    Turno {principal.numero}
+                  </span>
+                </Dato>
+                <Dato etiqueta="Consultorio / destino">{principal.consultorio} <span className="text-slate-400">•</span> {principal.piso}</Dato>
+                <Dato etiqueta="Paciente">{principal.nombre}</Dato>
+                <Dato etiqueta="Servicio">{principal.servicio}</Dato>
+              </div>
+              <p className={`mt-6 flex items-center gap-3 rounded-xl px-6 py-4 text-2xl font-medium text-white transition-colors ${
+                resaltado ? "bg-accion-500" : "bg-accion-600"}`}>
+                <Icono nombre="volver" className="h-7 w-7 rotate-180" />
+                Por favor, diríjase a {principal.consultorio}
               </p>
-            </>
+            </div>
           ) : (
-            <p className="mt-6 text-4xl text-marca-200">Espere su llamado, por favor.</p>
+            <div className="flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
+              <span className="grid h-20 w-20 place-items-center rounded-full bg-slate-100 text-slate-400">
+                <Icono nombre="campana" className="h-10 w-10" grosor={1.4} />
+              </span>
+              <p className="mt-6 text-[clamp(2.25rem,4vw,3.25rem)] font-bold leading-tight text-slate-900">Espere su llamado, por favor.</p>
+              <p className="mt-2 text-xl text-slate-500">El próximo turno aparecerá aquí en unos momentos.</p>
+            </div>
           )}
         </section>
 
-        <aside className="flex flex-col gap-6">
-          <section className="rounded-3xl bg-marca-900 p-6">
-            <h2 className="text-xl font-semibold uppercase tracking-wider text-marca-200">También en atención</h2>
-            {otros.length === 0 ? (
-              <p className="mt-4 text-lg text-marca-200">—</p>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {otros.map((t) => (
-                  <li key={t.id} className={`flex items-center justify-between rounded-xl px-4 py-3 ${destacado === t.id ? "bg-accion-600" : "bg-marca-800"}`}>
-                    <span className="text-3xl font-black">{t.numero}</span>
-                    <span className="text-right text-lg leading-tight">
-                      {t.consultorio}
-                      <br />
-                      <span className="text-marca-200">{t.piso}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="flex-1 rounded-3xl bg-marca-900 p-6">
-            <h2 className="text-xl font-semibold uppercase tracking-wider text-marca-200">Últimos llamados</h2>
-            <ul className="mt-4 space-y-2">
-              {(data?.recientes ?? []).map((t) => (
-                <li key={t.id} className="flex items-center justify-between border-b border-marca-800 pb-2 text-xl">
-                  <span className="font-bold">{t.numero}</span>
-                  <span className="text-marca-200">{t.consultorio}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <p className="text-center text-2xl">
-            <span className="font-black">{data?.en_espera ?? 0}</span> <span className="text-marca-200">personas en espera</span>
-          </p>
+        <aside className="flex min-h-0 flex-col gap-8">
+          <Tabla titulo="Turnos en atención" columnas={["Turno", "Consultorio", "Servicio"]}
+            vacio="No hay pacientes en atención en este momento."
+            filas={enAtencion.slice(0, 5).map((t) => ({ id: t.id, resaltar: destacado === t.id, celdas: [t.numero, t.consultorio, t.servicio] }))} />
+          <Tabla titulo="Últimos turnos llamados" columnas={["Turno", "Consultorio", "Hora"]}
+            vacio="Todavía no se han llamado turnos hoy."
+            filas={recientes.slice(0, 4).map((t) => ({ id: t.id, celdas: [t.numero, t.consultorio, formatoHora(t.llamado_en)] }))} />
         </aside>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 px-8 pb-4 text-sm text-marca-200">
-        <span>{error ? `Sin conexión: ${error}` : "Actualizado automáticamente"}</span>
-        <div className="flex flex-wrap gap-2">
-          <SelectorSede oscuro className="py-1.5" />
-          <button type="button" onClick={alternarVoz}
-            className="rounded-lg px-3 py-1.5 font-semibold ring-1 ring-marca-700 hover:bg-marca-800">
-            {vozActiva ? "Desactivar voz" : "Activar voz"}
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-200 bg-white/70 px-8 py-3 text-[15px] text-slate-600">
+        <p className="flex flex-wrap items-center gap-x-2.5">
+          <span>{nombreSede}</span>
+          <span className="text-slate-300">•</span>
+          <span className={`flex items-center gap-1.5 ${error ? "font-semibold text-red-600" : ""}`}>
+            <span className={`h-2 w-2 rounded-full ${error ? "bg-red-500" : "animate-pulse bg-accion-500"}`} />
+            {error ? `Sin conexión: ${error}` : "Actualización automática en tiempo real"}
+          </span>
+          <span className="text-slate-300">•</span>
+          <span><span className="font-semibold text-slate-900">{data?.en_espera ?? 0}</span> {data?.en_espera === 1 ? "paciente" : "pacientes"} en espera</span>
+          <span className="text-slate-300">•</span>
+          <button type="button" onClick={alternarVoz} className="inline-flex items-center gap-1.5 hover:text-slate-900"
+            title={vozActiva ? "Clic para desactivar la voz" : "Clic para activar la voz"}>
+            {vozActiva ? "Audio activo" : "Audio desactivado"}
+            <Icono nombre={vozActiva ? "volumen" : "silencio"} className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => document.documentElement.requestFullscreen?.()}
-            className="rounded-lg px-3 py-1.5 font-semibold ring-1 ring-marca-700 hover:bg-marca-800">
-            Pantalla completa
+        </p>
+        <div className="flex flex-wrap items-center gap-1 text-sm">
+          <SelectorSede className="scale-90" />
+          <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className={CONTROL}>
+            <Icono nombre="expandir" className="h-4 w-4" /> Pantalla completa
           </button>
           {usuario.rol === "pantalla" ? (
-            <button type="button" onClick={salir} className="rounded-lg px-3 py-1.5 font-semibold ring-1 ring-marca-700 hover:bg-marca-800">
-              Salir
+            <button type="button" onClick={salir} className={CONTROL}>
+              <Icono nombre="salir" className="h-4 w-4" /> Salir
             </button>
           ) : (
-            <Link to="/consultorio" className="rounded-lg px-3 py-1.5 font-semibold ring-1 ring-marca-700 hover:bg-marca-800">
-              Volver al panel
+            <Link to={inicioPorRol(usuario.rol)} className={CONTROL}>
+              <Icono nombre="volver" className="h-4 w-4" /> Volver al panel
             </Link>
           )}
         </div>
       </footer>
     </div>
+  );
+}
+
+function Dato({ etiqueta, children }) {
+  return (
+    <div>
+      <p className="text-base font-medium uppercase tracking-wide text-slate-500">{etiqueta}</p>
+      <p className="mt-1 text-[clamp(1.75rem,2.6vw,2.25rem)] font-semibold leading-tight text-slate-900">{children}</p>
+    </div>
+  );
+}
+
+function Tabla({ titulo, columnas, filas, vacio }) {
+  return (
+    <section className="min-h-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_4px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.08)]">
+      <h2 className="border-b border-slate-200 px-6 py-4 text-xl font-semibold uppercase tracking-wide text-slate-900">{titulo}</h2>
+      <div className="px-5 pb-2 pt-3">
+        <div className="grid grid-cols-[0.8fr_1.4fr_1.8fr] gap-4 border-b border-slate-200 px-2 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          {columnas.map((c) => <span key={c}>{c}</span>)}
+        </div>
+        {filas.length === 0 ? (
+          <p className="px-2 py-6 text-center text-lg text-slate-500">{vacio}</p>
+        ) : (
+          <ul className="divide-y divide-slate-200">
+            {filas.map((f) => (
+              <li key={f.id} className={`grid grid-cols-[0.8fr_1.4fr_1.8fr] items-center gap-4 rounded-lg px-2 py-2.5 text-xl transition-colors ${
+                f.resaltar ? "bg-accion-50" : ""}`}>
+                {f.celdas.map((c, i) => (
+                  <span key={i} className={`truncate ${i === 0 ? "flex items-center gap-2.5 font-medium" : "text-slate-700"}`}>
+                    {i === 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-marca-500" />}
+                    {c}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

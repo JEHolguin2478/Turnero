@@ -11,6 +11,7 @@ import Reportes from "./pages/Reportes";
 import Usuarios from "./pages/Usuarios";
 import MiCuenta from "./pages/MiCuenta";
 import Proyecto from "./pages/Proyecto";
+import Dashboard from "./pages/Dashboard";
 
 /** Muestra la página solo si hay sesión y el rol está permitido. */
 function Protegida({ roles, children }) {
@@ -32,6 +33,7 @@ function Rutas() {
       <Route path="/proyecto-publico" element={<Proyecto publico />} />
       <Route path="/televisor" element={<Protegida><Televisor /></Protegida>} />
       <Route element={<Protegida roles={PERSONAL}><Layout /></Protegida>}>
+        <Route path="/dashboard" element={<Protegida roles={ADMIN}><Dashboard /></Protegida>} />
         <Route path="/recepcion" element={<Recepcion />} />
         <Route path="/consultorio" element={<Consultorio />} />
         <Route path="/mi-cuenta" element={<MiCuenta />} />
