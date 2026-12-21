@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f8fa">
+    <meta name="description" content="Turnero Ocupacional: pantalla de llamados y anuncios de Zonamedica IPS.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+    <script src="pwa.js" defer></script>
+    <title>Turnero Ocupacional | Pantalla de llamados</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        --color-brand-blue: #004892;
+        --color-brand-blue-dark: #003a75;
+        --color-brand-navy: #001d39;
+        --color-brand-green: #049648;
+        --color-brand-green-dark: #037a3a;
+        --ink: var(--color-brand-navy);
+        --muted: #74879a;
+        --blue: var(--color-brand-blue);
+        --green: var(--color-brand-green);
+        font-family: var(--font-sans);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 0%, rgba(35, 155, 106, .08), transparent 34rem),
+          #f4f7fa;
+      }
+
+      .tv-shell { display: flex; width: 100%; height: 100vh; height: 100dvh; min-height: 560px; flex-direction: column; margin: 0 auto; padding: clamp(12px, 1.5vw, 24px) clamp(14px, 1.8vw, 28px); }
+      main { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+      .topbar { display: flex; min-height: 60px; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 12px; }
+      .brand { display: flex; min-width: 0; align-items: center; gap: 20px; }
+      .brand img { display: block; width: clamp(175px, 17vw, 280px); height: auto; }
+      .brand-divider { width: 1px; height: 42px; background: #dce5eb; }
+      .brand-label { color: #64788c; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+      .brand-label strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; }
+      .top-right { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: clamp(16px, 3vw, 42px); }
+      .clock { min-width: 138px; text-align: right; }
+      .clock-time { font-size: clamp(20px, 2.1vw, 30px); font-weight: 740; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+      .clock-date { margin-top: 4px; color: var(--muted); font-size: clamp(10px, .85vw, 13px); text-transform: capitalize; }
+      .live-indicator { display: inline-flex; align-items: center; gap: 9px; color: #218054; font-size: 12px; font-weight: 750; white-space: nowrap; }
+      .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #25a665; box-shadow: 0 0 0 4px rgba(37,166,101,.12); }
+      .sound-button { min-height: 38px; padding: 8px 12px; border: 1px solid #d5ecdf; border-radius: 10px; background: #f0faf4; color: #218054; font: inherit; font-size: 12px; font-weight: 750; white-space: nowrap; }
+      .sound-button:hover { background: #e3f5ea; }
+      .sound-button:disabled { cursor: not-allowed; opacity: .7; }
+      .panel-link { padding: 7px 10px; border: 1px solid #e1e9ed; border-radius: 9px; color: #64788c; font-size: 11px; font-weight: 700; text-decoration: none; opacity: .3; transition: opacity .2s ease, background .2s ease; }
+      .panel-link:hover, .panel-link:focus-visible { background: #fff; opacity: 1; }
+      .panel-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+      .page-heading { margin: 0 0 clamp(16px, 2vh, 24px); }
+      .eyebrow { margin: 0 0 7px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(24px, 2.8vw, 38px); letter-spacing: -.045em; }
+      .subtitle { margin: 8px 0 0; color: var(--muted); font-size: clamp(12px, 1.1vw, 15px); }
+      .dashboard { display: grid; flex: 1; grid-template-columns: minmax(210px, .62fr) minmax(0, 1.95fr) minmax(210px, .62fr); grid-template-rows: minmax(0, 1fr); gap: clamp(12px, 1.3vw, 20px); align-items: stretch; min-height: 0; }
+      .main-column, .side-column, .promo-rail { display: grid; min-width: 0; min-height: 0; gap: clamp(12px, 1.5vh, 20px); }
+      .main-column { grid-template-rows: minmax(0, 1fr); }
+      .side-column { grid-template-rows: minmax(0, 1fr) minmax(0, .7fr); }
+      .card { border: 1px solid rgba(220, 230, 237, .9); border-radius: 20px; background: #fff; box-shadow: 0 10px 30px rgba(37, 64, 89, .05); }
+      .section-card { display: flex; overflow: auto; min-height: 0; flex-direction: column; padding: clamp(18px, 2vw, 30px); }
+      .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: clamp(12px, 1.5vh, 18px); }
+      .section-heading h2 { margin: 0; font-size: clamp(18px, 1.8vw, 27px); letter-spacing: -.025em; }
+      .section-hint { color: var(--muted); font-size: clamp(11px, 1vw, 15px); }
+      .history-table-head, .history-row { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.05fr) minmax(64px, .45fr) minmax(76px, .48fr) minmax(108px, .62fr); align-items: center; gap: clamp(8px, .8vw, 12px); }
+      .history-table-head { padding: 0 18px 9px; color: #8192a3; font-size: clamp(11px, .9vw, 14px); font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+      .history-list { display: grid; min-height: 0; flex: 1; grid-auto-rows: minmax(64px, 1fr); gap: 5px; }
+      .history-row { position: relative; min-height: 64px; padding: 7px 18px; border: 1px solid #edf1f4; border-radius: 13px; background: #fff; transition: background .2s ease, border-color .2s ease; }
+      .history-row.is-latest { border-color: #bce3ce; background: linear-gradient(90deg, #eff9f3, #fff 80%); }
+      .history-person { min-width: 0; }
+      .history-copy { min-width: 0; }
+      .history-name { display: block; font-size: clamp(19px, 1.65vw, 25px); font-weight: 740; line-height: 1.15; overflow-wrap: anywhere; }
+      .history-ticket { color: var(--blue); font-size: clamp(18px, 1.65vw, 24px); font-weight: 780; font-variant-numeric: tabular-nums; }
+      .history-destination { color: #50677d; font-size: clamp(17px, 1.35vw, 21px); font-weight: 600; }
+      .history-floor { color: #50677d; font-size: clamp(18px, 1.35vw, 22px); font-weight: 650; white-space: nowrap; }
+      .row-status { justify-self: end; padding: 8px 11px; border-radius: 999px; background: #f0f4f7; color: #718397; font-size: clamp(10px, .85vw, 13px); font-weight: 750; white-space: nowrap; }
+      .is-latest .row-status { background: #dff3e7; color: #168150; }
+      .empty-state { padding: 35px 0; color: var(--muted); font-size: 14px; text-align: center; }
+      .prep-card { display: flex; min-height: 0; flex-direction: column; justify-content: center; padding: clamp(18px, 2vw, 28px); }
+      .prep-icon { display: grid; width: 40px; height: 40px; margin-bottom: 14px; place-items: center; border-radius: 12px; background: #edf5fa; color: var(--color-brand-blue); font-size: 18px; font-weight: 800; }
+      .prep-title { margin: 0 0 8px; font-size: clamp(15px, 1.35vw, 20px); letter-spacing: -.02em; }
+      .prep-copy { margin: 0; color: var(--muted); font-size: clamp(11px, .92vw, 13px); line-height: 1.55; }
+      .promo-rail { grid-template-rows: minmax(0, 1fr); }
+      .brand-promo { position: relative; display: flex; overflow: hidden; min-height: 0; flex-direction: column; justify-content: flex-start; padding: clamp(16px, 1.8vw, 28px); border: 0; background: linear-gradient(155deg, var(--color-brand-navy), var(--color-brand-blue-dark) 60%, var(--color-brand-green)); color: #fff; }
+      .brand-promo::after { position: absolute; right: -38%; bottom: -12%; width: 95%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; box-shadow: 0 0 0 25px rgba(255,255,255,.035), 0 0 0 52px rgba(255,255,255,.025); content: ""; pointer-events: none; }
+      .brand-promo-image { display: block; width: 100%; height: 39%; min-height: 120px; flex: 0 1 39%; border-radius: 15px; object-fit: cover; object-position: center 35%; }
+      .brand-promo-content { position: relative; z-index: 1; display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; }
+      .brand-promo-mark { display: grid; width: clamp(42px, 3.5vw, 56px); height: clamp(42px, 3.5vw, 56px); margin-bottom: clamp(12px, 2vh, 22px); place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; background: rgba(255,255,255,.12); color: #c9f8dd; font-size: clamp(23px, 2vw, 30px); font-weight: 750; }
+      .brand-promo-eyebrow { margin: 0 0 12px; color: #a7e8c4; font-size: clamp(9px, .8vw, 11px); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .brand-promo-title { margin: 0; font-size: clamp(21px, 2vw, 30px); letter-spacing: -.045em; line-height: 1.15; }
+      .brand-promo-copy { margin: 13px 0 0; color: rgba(255,255,255,.76); font-size: clamp(12px, .98vw, 15px); line-height: 1.6; }
+      .brand-promo-footer { margin-top: clamp(26px, 5vh, 54px); color: rgba(255,255,255,.76); font-size: clamp(10px, .82vw, 12px); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+
+      .call-overlay { position: fixed; inset: 0; z-index: 10; display: grid; overflow: hidden; place-items: center; padding: clamp(20px, 5vw, 80px); background: radial-gradient(ellipse at 90% 10%, rgba(4,150,72,.38), transparent 38%), linear-gradient(125deg, var(--color-brand-navy), var(--color-brand-blue-dark) 62%, var(--color-brand-green)); color: white; opacity: 0; transition: opacity .35s ease; }
+      .call-overlay[hidden] { display: none; }
+      .call-overlay.visible { opacity: 1; }
+      .call-overlay::before, .call-overlay::after { position: absolute; width: min(82vw, 1060px); aspect-ratio: 1; border: 1px solid rgba(255,255,255,.075); border-radius: 50%; content: ""; pointer-events: none; }
+      .call-overlay::before { top: -62%; right: -24%; box-shadow: 0 0 0 46px rgba(255,255,255,.025), 0 0 0 100px rgba(255,255,255,.018); }
+      .call-overlay::after { bottom: -82%; left: -22%; width: min(68vw, 820px); }
+      .overlay-top { position: absolute; top: clamp(22px, 4vh, 48px); left: clamp(22px, 4vw, 64px); right: clamp(22px, 4vw, 64px); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+      .overlay-brand { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); }
+      .overlay-brand img { display: block; width: clamp(145px, 16vw, 250px); height: auto; padding: 7px 10px; border-radius: 8px; background: #fff; }
+      .overlay-label { color: rgba(255,255,255,.75); font-size: clamp(9px, .9vw, 13px); font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+      .overlay-clock { color: rgba(255,255,255,.9); font-size: clamp(14px, 1.5vw, 22px); font-weight: 700; font-variant-numeric: tabular-nums; }
+      .overlay-content { position: relative; z-index: 1; width: min(100%, 1120px); text-align: center; }
+      .overlay-eyebrow { margin: 0 0 clamp(16px, 3vh, 32px); color: #a7e8c4; font-size: clamp(12px, 1.4vw, 19px); font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+      .overlay-ticket { display: inline-block; margin-bottom: clamp(12px, 2vh, 22px); padding: 8px 18px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.86); font-size: clamp(15px, 1.7vw, 23px); font-weight: 700; letter-spacing: .06em; }
+      .overlay-name { margin: 0; font-size: clamp(42px, 8.5vw, 128px); font-weight: 780; letter-spacing: -.055em; line-height: 1.04; overflow-wrap: anywhere; }
+      .overlay-instruction { margin: clamp(14px, 2.5vh, 26px) 0 0; color: rgba(255,255,255,.78); font-size: clamp(15px, 2vw, 28px); }
+      .overlay-destinations { display: flex; justify-content: center; gap: clamp(12px, 2vw, 24px); margin-top: clamp(28px, 5vh, 56px); }
+      .overlay-destination { display: flex; min-width: min(36vw, 310px); align-items: center; gap: 15px; padding: clamp(14px, 2vw, 24px) clamp(17px, 2.7vw, 34px); border: 1px solid rgba(255,255,255,.2); border-radius: 16px; background: rgba(255,255,255,.1); text-align: left; }
+      .overlay-destination-icon { display: grid; width: clamp(42px, 4.4vw, 62px); height: clamp(42px, 4.4vw, 62px); flex: 0 0 auto; place-items: center; border-radius: 13px; background: rgba(255,255,255,.15); color: #bdf4d4; font-size: clamp(21px, 2.5vw, 34px); font-weight: 800; }
+      .overlay-destination small { display: block; margin-bottom: 5px; color: rgba(255,255,255,.67); font-size: clamp(10px, .9vw, 13px); font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+      .overlay-destination strong { font-size: clamp(17px, 2.4vw, 34px); }
+      .overlay-footer { position: absolute; right: 0; bottom: clamp(20px, 4vh, 42px); left: 0; z-index: 1; color: rgba(255,255,255,.72); font-size: clamp(11px, 1vw, 14px); text-align: center; }
+      .call-progress { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; height: 6px; background: rgba(255,255,255,.15); }
+      .call-progress::after { display: block; width: 100%; height: 100%; background: var(--color-brand-green); content: ""; transform-origin: left center; }
+      .call-overlay.visible .call-progress::after { animation: call-countdown 8s linear forwards; }
+      @keyframes call-countdown { to { transform: scaleX(0); } }
+      @keyframes promo-image-in { from { opacity: .35; transform: scale(1.025); } to { opacity: 1; transform: scale(1); } }
+      @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(116,230,174,.03); } }
+
+      .promo-card { position: relative; display: flex; overflow: hidden; min-height: 0; flex-direction: column; justify-content: flex-end; padding: clamp(18px, 2vw, 28px); border: 0; background: linear-gradient(155deg, var(--color-brand-navy), var(--color-brand-blue) 58%, var(--color-brand-green)); color: #fff; isolation: isolate; }
+      .promo-card::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(10,32,44,.12) 0%, rgba(10,32,44,.04) 28%, rgba(10,32,44,.68) 58%, rgba(10,32,44,.97) 100%); content: ""; pointer-events: none; }
+      .promo-image { position: absolute; z-index: -2; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+      .promo-image.is-changing { animation: promo-image-in .5s ease both; }
+      .promo-label { position: relative; z-index: 1; top: auto; right: auto; left: auto; display: inline-flex; flex: 0 0 auto; align-self: flex-end; align-items: center; gap: 8px; max-width: 100%; margin: 0 0 auto; padding: 7px 11px 7px 7px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(15,48,59,.72); color: #fff; font-size: clamp(9px, .8vw, 11px); font-weight: 800; letter-spacing: .11em; text-transform: uppercase; backdrop-filter: blur(8px); }
+      .promo-label span { display: grid; width: 23px; height: 23px; place-items: center; border-radius: 50%; background: #9ce4bc; color: #124635; font-size: 16px; }
+      .promo-title { position: relative; z-index: 1; max-width: 460px; margin: clamp(12px, 2vh, 20px) 0 9px; padding-top: 0; color: #fff; font-size: clamp(22px, 2.25vw, 34px); line-height: 1.08; letter-spacing: -.04em; text-wrap: balance; }
+      .promo-copy { position: relative; z-index: 1; max-width: 460px; margin: 0; color: rgba(255,255,255,.86); font-size: clamp(12px, .98vw, 14px); line-height: 1.5; }
+      .promo-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+      .promo-brand { color: rgba(255,255,255,.9); font-size: clamp(9px, .8vw, 11px); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+      .promo-dots { display: flex; align-items: center; gap: 6px; }
+      .promo-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.52); }
+      .promo-dot[aria-current="true"] { width: 19px; border-radius: 999px; background: #9ce4bc; }
+      .ticker { display: flex; min-height: 38px; align-items: center; gap: 11px; margin-top: 10px; padding: 7px 13px; border: 1px solid #e5ecf0; border-radius: 11px; background: rgba(255,255,255,.68); color: #738698; font-size: clamp(10px, .85vw, 12px); }
+      .ticker-mark { display: grid; width: 21px; height: 21px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: #e8f6f0; color: #148553; font-weight: 800; }
+      .ticker strong { color: #38536c; }
+      .footer { margin-top: 7px; color: #8a9aaa; font-size: clamp(9px, .75vw, 11px); text-align: center; letter-spacing: .03em; }
+
+      @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(116,230,174,.03); } }
+      @media (max-width: 760px) {
+        .tv-shell { height: auto; min-height: 100vh; min-height: 100dvh; padding: 16px; }
+        main { flex: initial; }
+        .topbar { flex-wrap: wrap; margin-bottom: 18px; }
+        .brand { gap: 12px; }
+        .brand img { width: min(220px, 55vw); }
+        .brand-divider, .brand-label { display: none; }
+        .top-right { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+        .clock { min-width: 0; }
+        .dashboard { grid-template-columns: 1fr; }
+        .main-column, .side-column, .promo-rail { grid-template-rows: auto; }
+        .brand-promo { min-height: 420px; }
+        .brand-promo-image { height: 45%; min-height: 150px; flex-basis: 45%; }
+        .brand-promo-mark { margin-bottom: 14px; }
+        .section-card { min-height: 310px; }
+        .promo-card { min-height: 280px; }
+        .promo-title { font-size: clamp(26px, 7vw, 34px); }
+        .promo-copy { font-size: 15px; line-height: 1.5; }
+        .prep-card { min-height: 170px; }
+        .history-table-head { display: none; }
+        .history-row { min-height: 100px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person ticket" "destination destination" "floor status"; row-gap: 8px; padding: 12px; }
+        .history-person { grid-area: person; }
+        .history-destination { grid-area: destination; padding-left: 50px; }
+        .history-floor { grid-area: floor; padding-left: 50px; }
+        .history-ticket { grid-area: ticket; }
+        .row-status { grid-area: status; justify-self: start; }
+        .overlay-brand img { width: min(145px, 38vw); }
+        .overlay-label { max-width: 125px; line-height: 1.4; }
+        .overlay-clock { display: none; }
+        .overlay-destinations { flex-direction: column; align-items: center; }
+        .overlay-destination { width: min(100%, 360px); }
+        .footer { padding-bottom: 5px; }
+      }
+      @media (min-width: 761px) and (max-width: 1100px) {
+        .history-table-head { display: none; }
+        .history-row { min-height: 100px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person ticket" "destination destination" "floor status"; row-gap: 8px; padding: 12px; }
+        .history-person { grid-area: person; }
+        .history-destination { grid-area: destination; padding-left: 50px; }
+        .history-floor { grid-area: floor; padding-left: 50px; }
+        .history-ticket { grid-area: ticket; }
+        .row-status { grid-area: status; justify-self: start; }
+      }
+      @media (max-width: 1100px) {
+        .history-destination::before { color: #8192a3; font-size: 11px; font-weight: 750; content: "Consultorio: "; }
+      }
+      @media (min-width: 1101px) and (min-height: 851px) {
+        .section-card { padding: 24px; }
+        .section-heading { margin-bottom: 12px; }
+        .history-row { min-height: 64px; padding: 8px 14px; }
+        .history-list { gap: 5px; }
+      }
+      @media (max-width: 420px) {
+        .history-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person ticket" "destination destination" "floor floor" "status status"; }
+        .history-destination { padding-left: 0; }
+        .history-floor { padding-left: 0; }
+        .overlay-eyebrow { letter-spacing: .12em; }
+        .overlay-instruction { max-width: 280px; margin-right: auto; margin-left: auto; line-height: 1.4; }
+        .overlay-destinations { gap: 10px; margin-top: 24px; }
+      }
+      @media (max-height: 850px) and (min-width: 761px) {
+        .tv-shell { padding-top: 16px; padding-bottom: 14px; }
+        .topbar { min-height: 52px; margin-bottom: 12px; }
+        .dashboard { grid-template-columns: minmax(165px, .55fr) minmax(0, 1.9fr) minmax(165px, .55fr); }
+        .section-card { padding: 16px; }
+        .section-card { padding: 12px; }
+        .section-heading { margin-bottom: 6px; }
+        .history-table-head { padding-bottom: 3px; }
+        .history-row { min-height: 46px; padding: 4px 10px; }
+        .history-list { grid-auto-rows: minmax(46px, 1fr); gap: 4px; }
+        .history-name { font-size: 20px; }
+        .history-destination { font-size: 16px; }
+        .history-floor { font-size: 18px; }
+        .history-ticket { font-size: 17px; }
+        .row-status { padding: 6px 8px; }
+        .brand-promo { padding: 16px; }
+        .brand-promo-image { height: 35%; flex-basis: 35%; }
+        .brand-promo-mark { width: 38px; height: 38px; margin-bottom: 10px; border-radius: 12px; }
+        .brand-promo-title { font-size: clamp(18px, 1.8vw, 26px); }
+        .brand-promo-copy { font-size: 12px; }
+        .brand-promo-footer { margin-top: 22px; }
+        .prep-card { padding: 15px; }
+        .prep-icon { width: 32px; height: 32px; margin-bottom: 8px; }
+        .promo-card { padding: 16px; }
+        .promo-image { height: clamp(100px, 15vh, 150px); flex-basis: clamp(100px, 15vh, 150px); }
+        .promo-title { font-size: clamp(22px, 2.15vw, 31px); }
+        .ticker { margin-top: 9px; }
+        .footer { margin-top: 7px; }
+      }
+      .tv-shell { padding: clamp(14px, 1.6vw, 25px) clamp(18px, 2.2vw, 34px); }
+      .topbar { min-height: 66px; margin-bottom: 16px; padding: 10px 18px; border: 1px solid #e4ebef; border-radius: 17px; background: rgba(255,255,255,.92); box-shadow: 0 8px 26px rgba(34,65,84,.05); }
+      .brand { gap: 18px; }
+      .brand img { width: clamp(200px, 19vw, 285px); }
+      .dashboard { grid-template-columns: minmax(135px, .32fr) minmax(0, 3.5fr) minmax(135px, .32fr); gap: clamp(14px, 1.5vw, 22px); }
+      .card { border-color: #e4ebef; border-radius: 18px; box-shadow: 0 10px 28px rgba(34,65,84,.055); }
+      .section-card { padding: clamp(18px, 1.8vw, 27px); }
+      .section-heading h2 { font-size: clamp(19px, 1.9vw, 28px); }
+      .history-row { border-color: #e8eef1; border-radius: 12px; }
+      .history-row.is-latest { border-color: #9fd9b9; background: linear-gradient(100deg, #eaf8f0, #fff 86%); box-shadow: inset 4px 0 #28a66c; }
+      .avatar { border-radius: 12px; background: #eaf3f7; color: #235d7a; }
+      .brand-promo { padding: clamp(16px, 1.6vw, 24px); border-radius: 18px; background: linear-gradient(155deg, var(--color-brand-navy), var(--color-brand-blue-dark) 60%, var(--color-brand-green)); }
+      .brand-promo-image { border-radius: 14px; object-position: center 32%; }
+      .brand-promo-logo, .promo-logo { position: absolute; z-index: 2; display: grid; width: clamp(76px, 5.5vw, 98px); height: 32px; place-items: center; padding: 4px 7px; border: 1px solid rgba(255,255,255,.55); border-radius: 9px; background: rgba(255,255,255,.94); box-shadow: 0 4px 14px rgba(13,44,55,.16); }
+      .brand-promo-logo { top: clamp(14px, 1.4vw, 19px); right: clamp(14px, 1.4vw, 19px); }
+      .promo-logo { top: clamp(14px, 1.4vw, 19px); left: clamp(14px, 1.4vw, 19px); }
+      .brand-promo-logo img, .promo-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .brand-promo-mark { border-radius: 14px; background: rgba(255,255,255,.16); color: #a9edc5; }
+      .promo-card { border-radius: 18px; }
+      .promo-title { font-size: clamp(24px, 2vw, 34px); }
+      .promo-copy { font-size: clamp(14px, .98vw, 16px); }
+      .prep-card { border-radius: 18px; }
+      .ticker { border-color: #e2ebef; background: rgba(255,255,255,.82); }
+      @media (max-width: 760px) {
+        .tv-shell { padding: 14px; }
+        .topbar { padding: 10px 12px; }
+        .dashboard { grid-template-columns: 1fr; }
+        .promo-card { min-height: clamp(280px, 72vw, 360px); padding: 20px; }
+        .promo-label { font-size: 10px; }
+        .promo-title { font-size: clamp(26px, 7vw, 34px); }
+        .promo-copy { font-size: 15px; }
+      }
+      @media (min-width: 1101px) and (max-width: 1450px) {
+        .history-table-head, .history-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(62px, .45fr) minmax(72px, .45fr) minmax(100px, .6fr); gap: 8px; }
+      }
+      @media (max-height: 850px) and (min-width: 761px) {
+        .tv-shell { padding-top: 12px; padding-bottom: 12px; }
+        .topbar { min-height: 52px; margin-bottom: 10px; }
+        .section-card { padding: 12px; }
+        .history-row { min-height: 42px; }
+        .history-list { grid-auto-rows: minmax(42px, 1fr); }
+      }
+      @media (min-width: 761px) and (max-width: 1100px) and (max-height: 850px) {
+        .history-row { min-height: 100px; }
+        .history-list { grid-auto-rows: minmax(100px, auto); }
+      }
+      @media (min-width: 1101px) {
+        .dashboard { grid-template-columns: minmax(230px, .82fr) minmax(0, 2.65fr) minmax(320px, 1.15fr); }
+      }
+      .promo-label { align-self: flex-end; }
+      .side-column { grid-template-rows: minmax(0, 1fr) auto; }
+      .prep-card { overflow: hidden; justify-content: flex-start; gap: 12px; padding: clamp(15px, 1.5vw, 21px); }
+      .prep-heading { display: flex; align-items: center; gap: 10px; }
+      .prep-icon { width: 34px; height: 34px; flex: 0 0 auto; margin: 0; border-radius: 10px; }
+      .prep-eyebrow { margin: 0 0 3px; color: var(--green); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .prep-title { margin: 0; font-size: clamp(16px, 1.3vw, 20px); line-height: 1.15; }
+      .prep-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+      .prep-list li { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border: 1px solid #edf1f4; border-radius: 10px; background: #f9fbfc; color: #64788c; font-size: clamp(10px, .8vw, 12px); line-height: 1.35; }
+      .prep-list li > span:last-child { min-width: 0; }
+      .prep-list strong { display: block; margin-bottom: 2px; color: #23415b; font-size: 1.04em; }
+      .prep-number { display: grid; width: 22px; height: 22px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: #e8f6f0; color: #148553; font-size: 9px; font-weight: 800; }
+      .promo-label { gap: 6px; padding: 5px 8px; }
+      .promo-label span { width: 18px; height: 18px; font-size: 13px; }
+      .view-tab[aria-current="page"] { background: var(--color-brand-blue); color: #fff; }
+      .live-indicator, .prep-eyebrow { color: var(--color-brand-green-dark); }
+      .live-dot { background: var(--color-brand-green); }
+      .history-row.is-latest { border-color: #b7dfc3; background: linear-gradient(100deg, #e8f5ec, #fff 86%); box-shadow: inset 4px 0 var(--color-brand-green); }
+      .row-status { background: #eaf0f6; color: var(--color-brand-blue-dark); }
+      .is-latest .row-status { background: #d8eedf; color: var(--color-brand-green-dark); }
+      .prep-icon { background: #e8f0f8; color: var(--color-brand-blue); }
+      .prep-number { background: #e8f5ec; color: var(--color-brand-green-dark); }
+      .prep-list strong { color: var(--color-brand-navy); }
+      @media (min-width: 761px) and (max-width: 1100px) {
+        .dashboard { grid-template-columns: minmax(165px, .6fr) minmax(0, 1.9fr) minmax(280px, 1.25fr); }
+        .side-column { grid-template-rows: minmax(0, 1fr) auto; }
+        .promo-title { font-size: clamp(22px, 2.2vw, 28px); }
+        .promo-copy { font-size: clamp(13px, 1.1vw, 15px); line-height: 1.4; }
+        .promo-card { min-height: 180px; padding: 12px; }
+        .prep-card { gap: 4px; padding: 8px; }
+        .prep-icon { width: 30px; height: 30px; }
+        .prep-list { gap: 3px; }
+        .prep-list li { gap: 7px; padding: 3px 7px; font-size: clamp(11px, .95vw, 12px); line-height: 1.25; }
+        .prep-number { width: 18px; height: 18px; }
+      }
+      @media (max-width: 760px) {
+        .side-column { grid-template-rows: auto; }
+        .prep-card { min-height: 250px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tv-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/zonamedica-logo.png" alt="Zonamedica IPS, Salud de verdad">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <div class="brand-label"><strong>Turnero Ocupacional</strong>Zonamedica IPS</div>
+        </div>
+        <div class="top-right">
+          <div class="live-indicator"><span class="live-dot" aria-hidden="true"></span>Turnos en vivo</div>
+          <div class="clock" aria-label="Fecha y hora actual">
+            <div class="clock-time" id="clock-time">--:--</div>
+            <div class="clock-date" id="clock-date"></div>
+          </div>
+          <button class="sound-button" id="sound-button" type="button" aria-pressed="false">Activar voz</button>
+          <a class="panel-link" href="index.html" aria-label="Ir al panel de atención" title="Ir al panel de atención">Panel</a>
+        </div>
+      </header>
+
+      <main>
+        <div class="dashboard">
+          <aside class="promo-rail" aria-label="Servicios de Zonamedica IPS">
+            <section class="card brand-promo">
+              <img class="brand-promo-image" id="brand-promo-image" src="assets/doctora-zonamedica.jpg" alt="Doctora con bata blanca">
+              <span class="brand-promo-logo"><img src="assets/zonamedica-logo.png" alt="Zonamedica IPS"></span>
+              <div class="brand-promo-content">
+                <span class="brand-promo-mark" aria-hidden="true">+</span>
+                <p class="brand-promo-eyebrow">Zonamedica IPS</p>
+                <h1 class="brand-promo-title">Cuidamos tu salud para que sigas avanzando.</h1>
+                <p class="brand-promo-copy">Atención ocupacional y bienestar para las personas y organizaciones.</p>
+                <div class="brand-promo-footer">Salud de verdad</div>
+              </div>
+            </section>
+          </aside>
+
+          <section class="main-column" aria-label="Lista de turnos llamados">
+            <section class="card section-card" aria-labelledby="recent-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Exámenes ocupacionales</p>
+                  <h2 id="recent-title">Pacientes llamados</h2>
+                </div>
+                <span class="section-hint">Últimos 10 · en vivo</span>
+              </div>
+              <div class="history-table-head" aria-hidden="true">
+                <span>Paciente</span><span>Consultorio</span><span>Piso</span><span>Turno</span><span>Estado</span>
+              </div>
+              <div class="history-list" id="recent-list" aria-live="polite"></div>
+            </section>
+          </section>
+
+          <aside class="side-column" aria-label="Anuncios e información de Zonamedica">
+            <section class="card promo-card" aria-labelledby="promo-title">
+              <img class="promo-image" id="promo-image" src="assets/doctora-zonamedica.jpg" alt="Doctora con bata blanca">
+              <span class="promo-logo"><img src="assets/zonamedica-logo.png" alt="Zonamedica IPS"></span>
+              <div class="promo-label"><span aria-hidden="true">+</span> Novedades</div>
+              <h2 class="promo-title" id="promo-title">Tu salud, siempre primero.</h2>
+              <p class="promo-copy" id="promo-copy">Pregunta por nuestros servicios de medicina preventiva y cuida de ti en cada etapa.</p>
+              <div class="promo-footer">
+                <span class="promo-brand">Zonamedica IPS</span>
+                <div class="promo-dots" id="promo-dots" aria-label="Anuncios"></div>
+              </div>
+            </section>
+
+            <section class="card prep-card" aria-labelledby="prep-title">
+              <div class="prep-heading">
+                <span class="prep-icon" aria-hidden="true">✓</span>
+                <div>
+                  <p class="prep-eyebrow">Antes de tu evaluación</p>
+                  <h2 class="prep-title" id="prep-title">Recomendaciones</h2>
+                </div>
+              </div>
+              <ul class="prep-list" aria-label="Recomendaciones para tu evaluación">
+                <li><span class="prep-number" aria-hidden="true">01</span><span><strong>Documento de identidad</strong> · Tenlo listo.</span></li>
+                <li><span class="prep-number" aria-hidden="true">02</span><span><strong>Orden de servicio</strong> · Llévala contigo.</span></li>
+                <li><span class="prep-number" aria-hidden="true">03</span><span><strong>¿Tienes dudas?</strong> · Consulta al equipo.</span></li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+
+        <div class="ticker">
+          <span class="ticker-mark" aria-hidden="true">i</span>
+          <span><strong>Importante:</strong> Al aparecer tu turno, dirígete al área y piso indicados. Ten tu documento y orden de servicio listos.</span>
+        </div>
+      </main>
+      <footer class="footer">Gracias por confiar en nosotros · Zonamedica IPS · Salud de verdad</footer>
+    </div>
+
+    <section class="call-overlay" id="call-overlay" aria-label="Llamado de paciente" aria-live="assertive" aria-atomic="true" hidden>
+      <div class="overlay-top">
+        <div class="overlay-brand">
+          <img src="assets/zonamedica-logo.png" alt="Zonamedica IPS">
+          <span class="overlay-label">Exámenes ocupacionales</span>
+        </div>
+        <div class="overlay-clock" id="overlay-clock">--:--</div>
+      </div>
+      <div class="overlay-content">
+        <p class="overlay-eyebrow">Atención · Acércate por favor</p>
+        <span class="overlay-ticket" id="overlay-ticket">Turno —</span>
+        <h2 class="overlay-name" id="overlay-name">Paciente</h2>
+        <p class="overlay-instruction">Dirígete al área y piso indicados</p>
+        <div class="overlay-destinations">
+          <div class="overlay-destination">
+            <span class="overlay-destination-icon" aria-hidden="true">M</span>
+            <span><small>Consultorio / destino</small><strong id="overlay-module">—</strong></span>
+          </div>
+          <div class="overlay-destination">
+            <span class="overlay-destination-icon" aria-hidden="true">P</span>
+            <span><strong id="overlay-floor">—</strong></span>
+          </div>
+        </div>
+      </div>
+      <div class="overlay-footer">Por favor, acércate al punto de atención · Zonamedica IPS</div>
+      <div class="call-progress" aria-hidden="true"></div>
+    </section>
+    <script src="./api-client.js"></script>
+    <script>
+      (() => {
+        const callDisplayDuration = 8000;
+        const soundPreferenceKey = "zonamedica-tv-voice-enabled";
+        let lastAnnouncementKey = null;
+        let hasReadInitialState = false;
+        let soundEnabled = localStorage.getItem(soundPreferenceKey) !== "false";
+        let speechRequestId = 0;
+        let callHideTimer;
+        let overlayHideTimer;
+        let promoIndex = 0;
+
+        const promos = [
+          {
+            title: "Tu salud, siempre primero.",
+            copy: "Pregunta por nuestros servicios de medicina preventiva y cuida de ti en cada etapa.",
+            image: "assets/doctora-zonamedica.jpg",
+            imageAlt: "Doctora con bata blanca",
+            brandImage: "assets/doctor-zonamedica.jpg",
+            brandImageAlt: "Médico con estetoscopio"
+          },
+          {
+            title: "Cuidarte también es prevenir.",
+            copy: "Consulta con nuestro equipo sobre chequeos preventivos y atención integral.",
+            image: "assets/doctor-zonamedica.jpg",
+            imageAlt: "Médico con estetoscopio",
+            brandImage: "assets/medico-preventivo.jpg",
+            brandImageAlt: "Profesional de salud con uniforme clínico y estetoscopio"
+          },
+          {
+            title: "Un equipo de salud a tu lado.",
+            copy: "Profesionales preparados para acompañarte en cada etapa de tu atención.",
+            image: "assets/medico-preventivo.jpg",
+            imageAlt: "Profesional de salud con uniforme clínico y estetoscopio",
+            brandImage: "assets/doctora-zonamedica.jpg",
+            brandImageAlt: "Doctora con bata blanca"
+          },
+          {
+            title: "Atención profesional y cercana.",
+            copy: "Nuestro equipo de salud te acompaña con atención humana y confiable.",
+            image: "assets/medico-mascarilla.jpg",
+            imageAlt: "Médico con bata y estetoscopio",
+            brandImage: "assets/medico-clinica.jpg",
+            brandImageAlt: "Médico en consultorio"
+          },
+          {
+            title: "Cuidamos tu bienestar.",
+            copy: "Cuenta con profesionales comprometidos con tu salud y prevención.",
+            image: "assets/medico-clinica.jpg",
+            imageAlt: "Médico en consultorio",
+            brandImage: "assets/medico-mascarilla.jpg",
+            brandImageAlt: "Médico con bata y estetoscopio"
+          }
+        ];
+
+        const $ = (selector) => document.querySelector(selector);
+        const soundButton = $("#sound-button");
+        const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+        const timeFormatter = new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+        function spanishVoice() {
+          const voices = window.speechSynthesis.getVoices();
+          const spanishVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith("es"));
+          const femaleVoice = spanishVoices.find((voice) =>
+            /\b(female|woman|mujer|femenina|sabina|helena|laura|dalia|ximena|salome|elvira|abril|monica|paulina|sofia|lucia|camila|valentina|andrea)\b/i
+              .test(`${voice.name} ${voice.voiceURI}`)
+          );
+          return femaleVoice
+            || spanishVoices.find((voice) => voice.lang.toLowerCase() === "es-co")
+            || spanishVoices.find((voice) => voice.lang.toLowerCase().startsWith("es-"))
+            || spanishVoices.find((voice) => voice.lang.toLowerCase() === "es")
+            || null;
+        }
+
+        function spokenFloor(floor) {
+          const floorNumber = String(floor || "").match(/\d+/)?.[0];
+          return floorNumber === "1" || floorNumber === "2"
+            ? `Piso ${floorNumber}`
+            : "";
+        }
+
+        function formatFloor(floor) {
+          const floorNumber = String(floor || "").match(/\d+/);
+          return floorNumber ? `Piso ${floorNumber[0]}` : floor;
+        }
+
+        function updateSoundButton(label) {
+          soundButton.textContent = label;
+          soundButton.setAttribute("aria-pressed", String(soundEnabled));
+          soundButton.setAttribute(
+            "aria-label",
+            soundEnabled ? "Desactivar voz del televisor" : "Activar voz del televisor"
+          );
+        }
+
+        function speak(text) {
+          if (!soundEnabled) return;
+          if (!("speechSynthesis" in window)) {
+            soundEnabled = false;
+            localStorage.setItem(soundPreferenceKey, "false");
+            updateSoundButton("Reintentar voz");
+            return;
+          }
+
+          const requestId = ++speechRequestId;
+          const synthesis = window.speechSynthesis;
+          const wasSpeaking = synthesis.speaking || synthesis.pending;
+          if (wasSpeaking) synthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          const voice = spanishVoice();
+          utterance.voice = voice;
+          utterance.lang = voice ? voice.lang : "es-CO";
+          utterance.rate = 0.92;
+          utterance.volume = 1;
+          utterance.onstart = () => {
+            if (requestId === speechRequestId) updateSoundButton("Anunciando turno...");
+          };
+          utterance.onend = () => {
+            if (requestId === speechRequestId && soundEnabled) updateSoundButton("Desactivar voz");
+          };
+          utterance.onerror = (event) => {
+            if (event.error === "canceled" || event.error === "interrupted") return;
+            if (requestId !== speechRequestId) return;
+            soundEnabled = false;
+            localStorage.setItem(soundPreferenceKey, "false");
+            updateSoundButton("Reintentar voz");
+          };
+          const startSpeaking = () => {
+            if (soundEnabled && requestId === speechRequestId) synthesis.speak(utterance);
+          };
+          if (wasSpeaking) window.setTimeout(startSpeaking, 100);
+          else startSpeaking();
+        }
+
+        function announcePatient(patient) {
+          const module = String(patient.module || "").trim();
+          const isReception = /^recepci[oó]n$/i.test(module);
+          const cleanModule = module.replace(/^\s*\d+\s*[·.-]?\s*/, "").trim();
+          const destination = isReception
+            ? "a recepción"
+            : /^consultorio\b/i.test(cleanModule)
+              ? cleanModule.replace(/^consultorio\s*/i, "")
+              : cleanModule;
+          const floor = spokenFloor(patient.floor);
+          const direction = /^a\b/i.test(destination) ? destination : `a ${destination}`;
+          speak(`Turno ${patient.ticket}. ${patient.name}, dirigirse ${direction}.${floor ? ` ${floor}.` : ""}`);
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          localStorage.setItem(soundPreferenceKey, String(soundEnabled));
+          if (!soundEnabled) {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            updateSoundButton("Activar voz");
+            return;
+          }
+
+          updateSoundButton("Probando voz...");
+          const current = window.TurneroAPI.state?.current || null;
+          if (current) {
+            announcePatient(current);
+          } else {
+            speak("Voz del turnero activada.");
+          }
+        }
+
+        function renderPatient(patient, isLatest) {
+          return `
+            <div class="history-row${isLatest ? " is-latest" : ""}">
+              <div class="history-person">
+                <span class="history-copy">
+                  <span class="history-name">${escapeHtml(patient.name)}</span>
+                </span>
+              </div>
+              <span class="history-destination">${escapeHtml(patient.module)}</span>
+              <span class="history-floor">${escapeHtml(formatFloor(patient.floor))}</span>
+              <span class="history-ticket">${escapeHtml(patient.ticket)}</span>
+              <span class="row-status">${isLatest ? "ÚLTIMO LLAMADO" : "LLAMADO"}</span>
+            </div>`;
+        }
+
+        function render(state) {
+          const current = state.current;
+          const calledPatients = current
+            ? [current, ...(state.history || [])]
+            : (state.history || []);
+          $("#recent-list").innerHTML = calledPatients.length
+            ? calledPatients.slice(0, 10).map((patient, index) => renderPatient(patient, index === 0 && Boolean(current))).join("")
+            : '<div class="empty-state">Cuando se llame un turno, aparecerá aquí.</div>';
+        }
+
+        function hideCallOverlay() {
+          const overlay = $("#call-overlay");
+          overlay.classList.remove("visible");
+          overlayHideTimer = window.setTimeout(() => {
+            overlay.hidden = true;
+          }, 350);
+        }
+
+        function showCallOverlay(patient) {
+          const overlay = $("#call-overlay");
+          window.clearTimeout(callHideTimer);
+          window.clearTimeout(overlayHideTimer);
+          $("#overlay-name").textContent = patient.name;
+          $("#overlay-ticket").textContent = `Turno ${patient.ticket}`;
+          $("#overlay-module").textContent = patient.module;
+          $("#overlay-floor").textContent = formatFloor(patient.floor);
+          overlay.hidden = false;
+          overlay.classList.remove("visible");
+          requestAnimationFrame(() => overlay.classList.add("visible"));
+          callHideTimer = window.setTimeout(hideCallOverlay, callDisplayDuration);
+        }
+
+        function readLatestState(latestState) {
+          if (!latestState) return;
+          const current = latestState.current || null;
+          const currentKey = current ? `${current.ticket}|${current.calledAt ?? 0}` : null;
+
+          if (!current) {
+            lastAnnouncementKey = null;
+            hideCallOverlay();
+            hasReadInitialState = true;
+            render(latestState);
+            return;
+          }
+
+          if (soundEnabled) {
+            updateSoundButton("Desactivar voz");
+          }
+
+          const shouldShowCall = lastAnnouncementKey !== currentKey;
+          if (shouldShowCall) {
+            document.title = `Turno ${current.ticket} llamado | Zonamedica IPS`;
+            showCallOverlay(current);
+            announcePatient(current);
+          }
+
+          lastAnnouncementKey = currentKey;
+          hasReadInitialState = true;
+          render(latestState);
+        }
+
+        function renderPromos() {
+          const promo = promos[promoIndex];
+          const image = $("#promo-image");
+          const brandImage = $("#brand-promo-image");
+          $("#promo-title").textContent = promo.title;
+          $("#promo-copy").textContent = promo.copy;
+          if (image.getAttribute("src") !== promo.image) {
+            image.classList.remove("is-changing");
+            image.setAttribute("src", promo.image);
+            image.alt = promo.imageAlt;
+            void image.offsetWidth;
+            image.classList.add("is-changing");
+          }
+          if (brandImage.getAttribute("src") !== promo.brandImage) {
+            brandImage.setAttribute("src", promo.brandImage);
+            brandImage.alt = promo.brandImageAlt;
+          }
+          $("#promo-dots").innerHTML = promos.map((_, index) =>
+            `<span class="promo-dot" aria-hidden="true" ${index === promoIndex ? 'aria-current="true"' : ""}></span>`
+          ).join("");
+        }
+
+        function updateClock() {
+          const now = new Date();
+          $("#clock-time").textContent = timeFormatter.format(now);
+          $("#overlay-clock").textContent = timeFormatter.format(now);
+          $("#clock-date").textContent = new Intl.DateTimeFormat("es-CO", {
+            weekday: "long", day: "numeric", month: "long", year: "numeric"
+          }).format(now);
+        }
+
+        soundButton.addEventListener("click", toggleSound);
+        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+        window.TurneroAPI.start(readLatestState);
+        renderPromos();
+        updateClock();
+        window.setInterval(updateClock, 1000);
+        window.setInterval(() => {
+          promoIndex = (promoIndex + 1) % promos.length;
+          renderPromos();
+        }, 9000);
+      })();
+    </script>
+  </body>
+</html>

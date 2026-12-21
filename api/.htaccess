@@ -1,0 +1,13 @@
+Options -Indexes
+RewriteEngine On
+
+# Apache no pasa el encabezado Authorization a PHP por defecto.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# config.php no se publica.
+RewriteRule ^config\.php$ - [F,L]
+
+# Todo lo demás va al enrutador.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.php?route=$1 [QSA,L]

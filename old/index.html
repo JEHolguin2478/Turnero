@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fb">
+    <meta name="description" content="Turnero Ocupacional: gestión de turnos para Zonamedica IPS.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+    <script src="pwa.js" defer></script>
+    <title>Turnero Ocupacional | Zonamedica IPS</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        --color-brand-blue: #004892;
+        --color-brand-blue-dark: #003a75;
+        --color-brand-navy: #001d39;
+        --color-brand-green: #049648;
+        --color-brand-green-dark: #037a3a;
+        --ink: var(--color-brand-navy);
+        --muted: #78899b;
+        --blue: var(--color-brand-blue);
+        --blue-deep: var(--color-brand-blue-dark);
+        --green: var(--color-brand-green);
+        --mint: #e8f6f0;
+        --line: #e7edf2;
+        --surface: #fff;
+        --background: #f4f7fa;
+        font-family: var(--font-sans);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 86% 0%, rgba(35, 155, 106, .07), transparent 28rem),
+          var(--background);
+      }
+
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+
+      .app-shell { width: min(1440px, 100%); margin: 0 auto; padding: 28px 42px 22px; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        min-height: 72px;
+        margin-bottom: 30px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 24px; min-width: 0; }
+      .brand img { display: block; width: 230px; height: auto; }
+      .brand-divider { width: 1px; height: 38px; background: #dce5eb; }
+      .brand-label { font-size: 13px; font-weight: 650; color: #64788c; letter-spacing: .02em; }
+      .brand-label strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; }
+      .view-tabs { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #e3eaf0; border-radius: 12px; background: rgba(255,255,255,.75); }
+      .view-tab { padding: 9px 13px; border-radius: 8px; color: #718397; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .18s ease, color .18s ease; }
+      .view-tab:hover { background: #f0f5f8; color: var(--blue); }
+      .view-tab[aria-current="page"] { background: #eaf5ef; color: #168150; }
+      .top-meta { display: flex; align-items: center; gap: 22px; }
+      .clock { text-align: right; }
+      .clock-time { font-size: 21px; font-weight: 720; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+      .clock-date { margin-top: 3px; color: var(--muted); font-size: 12px; text-transform: capitalize; }
+
+      .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 14px;
+        border: 1px solid #d5ecdf;
+        border-radius: 999px;
+        background: #f0faf4;
+        color: #258151;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #2bad69; box-shadow: 0 0 0 4px rgba(43, 173, 105, .12); }
+      .page-heading { margin: 0 0 20px; }
+      .eyebrow { margin: 0 0 7px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; }
+      .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+      .dashboard { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, .92fr); gap: 22px; align-items: start; }
+      .main-column, .side-column { display: grid; gap: 20px; min-width: 0; }
+      .card { border: 1px solid rgba(220, 230, 237, .9); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 26px rgba(37, 64, 89, .045); }
+
+      .current-card {
+        position: relative;
+        overflow: hidden;
+        min-height: 306px;
+        padding: 27px 30px 26px;
+        color: white;
+        border: 0;
+        background:
+          radial-gradient(ellipse at 95% 0%, rgba(4, 150, 72, .55), transparent 37%),
+          linear-gradient(118deg, var(--color-brand-navy) 0%, var(--color-brand-blue) 66%, var(--color-brand-green) 140%);
+        box-shadow: 0 16px 38px rgba(24, 67, 93, .17);
+      }
+
+      .current-card::after {
+        position: absolute;
+        top: -110px;
+        right: -54px;
+        width: 320px;
+        height: 320px;
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 50%;
+        box-shadow: 0 0 0 32px rgba(255,255,255,.025), 0 0 0 72px rgba(255,255,255,.02);
+        content: "";
+        pointer-events: none;
+      }
+
+      .current-top, .current-bottom { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .current-caption { color: rgba(255,255,255,.75); font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+      .calling-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(255,255,255,.1); font-size: 11px; font-weight: 650; }
+      .calling-badge span { width: 7px; height: 7px; border-radius: 50%; background: #74e6ae; box-shadow: 0 0 0 4px rgba(116,230,174,.14); }
+      .patient-name { overflow: hidden; margin: 22px 0 5px; font-size: clamp(27px, 4vw, 40px); font-weight: 740; letter-spacing: -.045em; text-overflow: ellipsis; white-space: nowrap; }
+      .patient-subtitle { margin: 0; color: rgba(255,255,255,.72); font-size: 14px; }
+      .patient-service { margin: 6px 0 0; color: #c9f8dd; font-size: 13px; font-weight: 650; }
+      .destination-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+      .destination { display: flex; align-items: center; gap: 11px; min-width: 158px; padding: 11px 15px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; background: rgba(255,255,255,.09); }
+      .destination-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.15); color: #c9f8dd; font-size: 16px; font-weight: 750; }
+      .destination small { display: block; margin-bottom: 3px; color: rgba(255,255,255,.64); font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+      .destination strong { font-size: 14px; }
+      .current-bottom { margin-top: 19px; }
+      .call-time { color: rgba(255,255,255,.66); font-size: 11px; }
+      .replay-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid rgba(255,255,255,.27); border-radius: 9px; background: transparent; color: white; font-size: 12px; font-weight: 650; transition: background .2s ease, transform .2s ease; }
+      .replay-button:hover { transform: translateY(-1px); background: rgba(255,255,255,.13); }
+      .replay-button:disabled { cursor: not-allowed; opacity: .55; }
+
+      .section-card { padding: 22px 23px; }
+      .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+      .section-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+      .section-hint { color: var(--muted); font-size: 11px; }
+      .history-list { display: grid; }
+      .history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid #edf1f4; }
+      .history-row:first-child { padding-top: 0; border-top: 0; }
+      .history-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .avatar { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #eef4fa; color: var(--blue); font-size: 12px; font-weight: 750; }
+      .history-name { overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+      .history-destination { margin-top: 4px; color: var(--muted); font-size: 11px; }
+      .history-meta { text-align: right; }
+      .history-ticket { color: var(--blue); font-size: 12px; font-weight: 750; }
+      .history-time { margin-top: 4px; color: #91a0ad; font-size: 10px; font-variant-numeric: tabular-nums; }
+      .empty-state { padding: 20px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+      .queue-card { padding: 21px 22px 20px; }
+      .queue-count { display: inline-grid; min-width: 25px; height: 25px; place-items: center; padding: 0 7px; border-radius: 8px; background: #edf5f2; color: #188253; font-size: 11px; font-weight: 750; }
+      .queue-list { display: grid; gap: 0; max-height: 256px; overflow-y: auto; }
+      .queue-row { display: grid; grid-template-columns: 39px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #edf1f4; }
+      .queue-number { display: grid; width: 37px; height: 37px; place-items: center; border-radius: 11px; background: #f0f5fa; color: var(--blue); font-size: 11px; font-weight: 750; }
+      .queue-person { overflow: hidden; font-size: 12px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+      .queue-destination { margin-top: 4px; color: var(--muted); font-size: 10px; }
+      .queue-service { display: block; margin-top: 4px; color: #256447; font-size: 10px; line-height: 1.35; }
+      .queue-order { color: #91a0ad; font-size: 10px; }
+      .call-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; margin-top: 15px; padding: 13px 16px; border: 0; border-radius: 11px; background: var(--green); color: #fff; font-size: 13px; font-weight: 730; box-shadow: 0 7px 14px rgba(16, 148, 92, .16); transition: transform .18s ease, background .18s ease; }
+      .call-button:hover { transform: translateY(-1px); background: #0c8050; }
+      .call-button:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; }
+      .call-note { margin: 9px 0 0; color: #93a0ac; font-size: 10px; text-align: center; }
+
+      .add-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; padding-top: 15px; border-top: 1px solid #edf1f4; }
+      .add-form label { display: grid; gap: 6px; color: #63778b; font-size: 10px; font-weight: 700; }
+      .add-form label:first-child { grid-column: 1 / -1; }
+      .add-form input, .add-form select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #dfe7ed; border-radius: 8px; outline: none; background: #fff; color: var(--ink); font-size: 11px; }
+      .add-form input:focus, .add-form select:focus { border-color: #65ad8b; box-shadow: 0 0 0 3px rgba(16,148,92,.09); }
+      .add-form input::placeholder { color: #a5b1bc; }
+      .add-form button { grid-column: 1 / -1; padding: 9px; border: 1px solid #dbe8e1; border-radius: 8px; background: #f3faf6; color: #18764d; font-size: 11px; font-weight: 700; }
+      .add-form button:hover { background: #e8f6ee; }
+      .reset-turner-button { width: 100%; margin-top: 12px; padding: 9px 12px; border: 1px solid #f0d7d7; border-radius: 9px; background: #fff8f8; color: #9c3d3d; font-size: 11px; font-weight: 700; }
+      .reset-turner-button:hover { background: #fff0f0; }
+      .reset-turner-button:disabled { cursor: wait; opacity: .6; }
+
+      .promo-card { position: relative; overflow: hidden; min-height: 218px; padding: 22px 22px 19px; border: 0; background: linear-gradient(137deg, #eaf6f0, #f1f8f6 62%, #e8f0f7); }
+      .promo-card::after { position: absolute; right: -48px; bottom: -96px; width: 210px; height: 210px; border: 1px solid rgba(24,129,83,.12); border-radius: 50%; box-shadow: 0 0 0 20px rgba(24,129,83,.035), 0 0 0 48px rgba(24,129,83,.025); content: ""; }
+      .promo-label { display: inline-flex; align-items: center; gap: 7px; color: #178552; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .promo-label span { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 7px; background: #d7eee2; font-size: 12px; }
+      .promo-title { position: relative; z-index: 1; max-width: 250px; margin: 15px 0 7px; font-size: 21px; line-height: 1.18; letter-spacing: -.04em; }
+      .promo-copy { position: relative; z-index: 1; max-width: 270px; margin: 0; color: #647d75; font-size: 12px; line-height: 1.55; }
+      .promo-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 19px; }
+      .promo-brand { color: #1d5b7d; font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+      .promo-dots { display: flex; gap: 5px; }
+      .promo-dot { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 50%; background: #b7ccc2; }
+      .promo-dot[aria-current="true"] { width: 17px; border-radius: 999px; background: #188653; }
+      .ticker { display: flex; align-items: center; gap: 11px; margin-top: 21px; padding: 12px 15px; border: 1px solid #e5ecf0; border-radius: 12px; background: rgba(255,255,255,.66); color: #738698; font-size: 11px; }
+      .ticker-mark { display: grid; flex: 0 0 21px; width: 21px; height: 21px; place-items: center; border-radius: 7px; background: var(--mint); color: #148553; font-size: 12px; font-weight: 800; }
+      .ticker strong { color: #38536c; }
+      .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; max-width: min(390px, calc(100vw - 32px)); padding: 13px 16px; border-radius: 10px; background: var(--color-brand-navy); color: white; font-size: 13px; box-shadow: 0 12px 28px rgba(0,29,57,.22); opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; pointer-events: none; }
+      .toast.visible { opacity: 1; transform: translateY(0); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+      @media (max-width: 960px) {
+        .app-shell { padding: 24px; }
+        .dashboard { grid-template-columns: minmax(0, 1fr) minmax(270px, .8fr); gap: 16px; }
+        .main-column, .side-column { gap: 16px; }
+        .current-card { padding: 24px; }
+      }
+
+      @media (max-width: 720px) {
+        .app-shell { padding: 18px 16px 24px; }
+        .topbar { flex-wrap: wrap; align-items: center; margin-bottom: 25px; }
+        .brand { gap: 13px; }
+        .brand img { width: min(190px, 43vw); }
+        .brand-divider, .brand-label { display: none; }
+        .view-tabs { order: 3; width: 100%; }
+        .view-tab { flex: 1; text-align: center; }
+        .top-meta { flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
+        .live-indicator { padding: 7px 10px; font-size: 10px; }
+        .clock-time { font-size: 17px; }
+        .clock-date { font-size: 10px; }
+        .dashboard { grid-template-columns: 1fr; }
+        .side-column { grid-row: 1; }
+        .current-card { min-height: 0; }
+      }
+
+      @media (max-width: 420px) {
+        .current-card { padding: 21px 18px; }
+        .patient-name { font-size: 27px; }
+        .destination { flex: 1; min-width: 130px; }
+        .section-card, .queue-card { padding-right: 17px; padding-left: 17px; }
+      }
+
+      .app-shell { width: min(1540px, 100%); padding: 22px clamp(18px, 3.2vw, 48px) 24px; }
+      .topbar { min-height: 68px; margin-bottom: 24px; padding: 12px 18px; border: 1px solid #e6edf1; border-radius: 17px; background: rgba(255,255,255,.92); box-shadow: 0 8px 26px rgba(34,65,84,.05); }
+      .brand { gap: 18px; }
+      .brand img { width: clamp(165px, 16vw, 220px); }
+      .view-tabs { background: #f7fafb; }
+      .page-heading { margin-bottom: 18px; }
+      .page-heading h1 { font-size: clamp(28px, 3vw, 36px); }
+      .dashboard { grid-template-columns: minmax(0, 1.6fr) minmax(320px, .9fr); gap: 20px; }
+      .main-column, .side-column { gap: 18px; }
+      .card { border-color: #e4ebef; border-radius: 18px; box-shadow: 0 10px 28px rgba(34,65,84,.055); }
+      .current-card { min-height: 294px; padding: 26px 30px; border-left: 5px solid #2db57a; color: var(--ink); background: linear-gradient(115deg, #fff 0%, #f5fbf8 76%, #e8f7ef 100%); box-shadow: 0 14px 34px rgba(28,92,68,.09); }
+      .current-card::after { top: -150px; right: -72px; border-color: rgba(29,143,98,.1); box-shadow: 0 0 0 32px rgba(29,143,98,.035), 0 0 0 72px rgba(29,143,98,.025); }
+      .current-caption { color: #248b5d; }
+      .calling-badge { border-color: #d3efdf; background: #eaf8f0; color: #18764d; }
+      .calling-badge span { background: #22a667; }
+      .patient-name { font-size: clamp(34px, 4vw, 48px); color: #18374e; }
+      .patient-subtitle, .call-time { color: #718497; }
+      .destination { border-color: #e0ece7; background: rgba(255,255,255,.82); }
+      .destination-icon { background: #e8f6ef; color: #178653; }
+      .destination small { color: #7a8e9d; }
+      .destination strong { color: #1c3e55; }
+      .replay-button { border-color: #bfdccb; color: #18764d; }
+      .replay-button:hover { background: #eaf8f0; }
+      .section-card, .queue-card { padding: 22px; }
+      .section-heading h2 { font-size: 18px; }
+      .history-row { margin-top: 7px; padding: 10px 12px; border: 1px solid #edf1f3; border-radius: 12px; background: #fbfcfd; }
+      .history-row:first-child { padding-top: 10px; border-top: 1px solid #edf1f3; }
+      .avatar, .queue-number { border-radius: 11px; background: #eaf3f7; color: #235d7a; }
+      .queue-row { padding: 11px 0; }
+      .queue-card .section-heading { margin-bottom: 12px; }
+      .call-button { padding: 15px 16px; border-radius: 12px; background: linear-gradient(100deg, var(--color-brand-green-dark), var(--color-brand-green)); box-shadow: 0 8px 16px rgba(4,150,72,.18); }
+      .add-form { gap: 12px; margin-top: 18px; padding-top: 17px; }
+      .add-form label { font-size: 11px; }
+      .add-form input, .add-form select { height: 40px; border-radius: 10px; font-size: 12px; }
+      .add-form button { min-height: 40px; border-radius: 10px; }
+      .promo-card { min-height: 230px; padding: 23px; border-radius: 18px; background: linear-gradient(137deg, var(--color-brand-navy), var(--color-brand-blue) 58%, var(--color-brand-green)); color: #fff; isolation: isolate; }
+      .promo-card::after { z-index: -1; inset: 20% 0 0; background: linear-gradient(180deg, rgba(10,32,44,0) 0%, rgba(10,32,44,.58) 42%, rgba(10,32,44,.96) 100%); border: 0; box-shadow: none; content: ""; }
+      .promo-image { position: absolute; z-index: -2; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+      .promo-label { position: relative; z-index: 1; gap: 8px; padding: 6px 10px 6px 6px; border: 1px solid rgba(255,255,255,.32); border-radius: 999px; background: rgba(15,48,59,.55); color: #fff; backdrop-filter: blur(8px); }
+      .promo-label span { width: 23px; height: 23px; border-radius: 50%; background: #9ce4bc; color: #124635; }
+      .promo-title { max-width: 100%; margin-top: auto; padding-top: 38px; color: #fff; font-size: 25px; }
+      .promo-copy { color: rgba(255,255,255,.86); }
+      .promo-footer { margin-top: 14px; }
+      .promo-brand { color: rgba(255,255,255,.9); }
+      .promo-dot { background: rgba(255,255,255,.52); }
+      .promo-dot[aria-current="true"] { background: #9ce4bc; }
+      .ticker { margin-top: 18px; border-color: #e2ebef; background: rgba(255,255,255,.82); }
+      @media (max-width: 960px) {
+        .app-shell { padding-right: 24px; padding-left: 24px; }
+      }
+      @media (max-width: 720px) {
+        .app-shell { padding: 14px 14px 22px; }
+        .topbar { margin-bottom: 21px; padding: 10px 12px; border-radius: 14px; }
+        .dashboard { grid-template-columns: 1fr; }
+        .side-column { grid-row: 1; }
+        .current-card { min-height: 0; padding: 23px; }
+        .patient-name { font-size: clamp(30px, 8vw, 42px); }
+        .promo-card { min-height: 260px; }
+      }
+      @media (max-width: 420px) {
+        .current-card { padding: 21px 18px; }
+        .patient-name { font-size: 27px; }
+        .section-card, .queue-card { padding-right: 17px; padding-left: 17px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+
+      body {
+        background:
+          radial-gradient(ellipse at 86% 0%, rgba(0, 72, 146, .10), transparent 30rem),
+          radial-gradient(ellipse at 10% 70%, rgba(4, 150, 72, .06), transparent 28rem),
+          var(--background);
+      }
+      .topbar { border-color: #d7e3ef; }
+      .view-tab[aria-current="page"] { background: var(--color-brand-blue); color: #fff; }
+      .view-tab:hover { background: #e8f0f8; color: var(--color-brand-blue-dark); }
+      .live-indicator { border-color: #c4e7d0; background: #e8f5ec; color: var(--color-brand-green-dark); }
+      .live-dot { background: var(--color-brand-green); }
+      .current-card {
+        border-left: 6px solid var(--color-brand-green);
+        color: #fff;
+        background:
+          radial-gradient(ellipse at 95% 0%, rgba(4, 150, 72, .5), transparent 38%),
+          linear-gradient(118deg, var(--color-brand-navy), var(--color-brand-blue) 70%, var(--color-brand-blue-dark));
+        box-shadow: 0 16px 38px rgba(0, 29, 57, .2);
+      }
+      .current-caption, .patient-subtitle, .call-time { color: rgba(255,255,255,.78); }
+      .patient-name { color: #fff; }
+      .calling-badge { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; }
+      .calling-badge span { background: #70d994; }
+      .destination { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.1); }
+      .destination-icon { background: rgba(255,255,255,.16); color: #8ce2a8; }
+      .destination small { color: rgba(255,255,255,.7); }
+      .destination strong { color: #fff; }
+      .replay-button { border-color: rgba(255,255,255,.35); color: #fff; }
+      .queue-count { background: #e8f5ec; color: var(--color-brand-green-dark); }
+      .call-button { background: var(--color-brand-green); }
+      .call-button:hover { background: var(--color-brand-green-dark); }
+      .add-form input:focus, .add-form select:focus { border-color: var(--color-brand-blue); box-shadow: 0 0 0 3px rgba(0,72,146,.14); }
+      .add-form button { border-color: #c8e5d1; background: #e8f5ec; color: var(--color-brand-green-dark); }
+      .add-form button:hover { background: #d8eedf; }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/zonamedica-logo.png" alt="Zonamedica IPS, Salud de verdad">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <div class="brand-label"><strong>Turnero Ocupacional</strong>Zonamedica IPS</div>
+        </div>
+        <nav class="view-tabs" aria-label="Vistas del turnero">
+          <a class="view-tab" href="index.html" aria-current="page">Panel de atención</a>
+          <a class="view-tab" href="lector.html">Lector de cédula</a>
+          <a class="view-tab" href="televisor.html">Vista de televisor</a>
+        </nav>
+        <div class="top-meta">
+          <div class="live-indicator"><span class="live-dot" aria-hidden="true"></span>Sistema activo</div>
+          <div class="clock" aria-label="Fecha y hora actual">
+            <div class="clock-time" id="clock-time">--:--</div>
+            <div class="clock-date" id="clock-date"></div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <div class="page-heading">
+          <p class="eyebrow">Zonamedica IPS</p>
+          <h1>Turnero Ocupacional · Atención</h1>
+          <p class="subtitle">Registra pacientes, consulta la fila y agiliza la atención en cada sede.</p>
+        </div>
+
+        <div class="dashboard">
+          <section class="main-column" aria-label="Llamado actual e historial">
+            <article class="card current-card" aria-live="polite" aria-atomic="true">
+              <div class="current-top">
+                <span class="current-caption">Llamado actual</span>
+                <span class="calling-badge"><span aria-hidden="true"></span>Por favor, acercarse</span>
+              </div>
+              <div id="current-call">
+                <p class="patient-name" id="current-name">Laura Martínez</p>
+                <p class="patient-subtitle" id="current-ticket">Turno A-024</p>
+                <p class="patient-service" id="current-service" hidden></p>
+                <div class="destination-row">
+                  <div class="destination">
+                    <span class="destination-icon" aria-hidden="true">M</span>
+                    <span><small>Consultorio / destino</small><strong id="current-module">02 · Consulta</strong></span>
+                  </div>
+                  <div class="destination">
+                    <span class="destination-icon" aria-hidden="true">P</span>
+                    <span><small>Piso</small><strong id="current-floor">1.er piso</strong></span>
+                  </div>
+                </div>
+              </div>
+              <div class="current-bottom">
+                <span class="call-time" id="current-time">Último llamado · --:--</span>
+                <button class="replay-button" id="repeat-call" type="button" aria-label="Repetir el llamado en pantalla y en voz alta">
+                  <span aria-hidden="true">↻</span> Repetir llamado
+                </button>
+              </div>
+            </article>
+
+            <section class="card section-card" aria-labelledby="history-title">
+              <div class="section-heading">
+                <h2 id="history-title">Llamados anteriormente</h2>
+                <span class="section-hint">Más recientes primero</span>
+              </div>
+              <div class="history-list" id="history-list" aria-live="polite"></div>
+            </section>
+          </section>
+
+          <aside class="side-column" aria-label="Sala de espera y anuncios">
+            <section class="card queue-card" aria-labelledby="queue-title">
+              <div class="section-heading">
+                <h2 id="queue-title">En sala de espera</h2>
+                <span class="queue-count" id="queue-count" aria-label="Pacientes en espera">0</span>
+              </div>
+              <div class="queue-list" id="queue-list"></div>
+              <button class="call-button" id="call-next" type="button">
+                Llamar siguiente <span aria-hidden="true">→</span>
+              </button>
+              <p class="call-note">El llamado aparecerá en el televisor y se anunciará en voz alta cuando actives la voz allí.</p>
+              <form class="add-form" id="add-form">
+                <label>
+                  Agregar paciente a la fila
+                  <input id="patient-input" name="patient" type="text" maxlength="60" placeholder="Nombre del paciente" autocomplete="off" required>
+                </label>
+                <label>
+                  Consultorio o recepción
+                  <select id="module-input" name="module">
+                    <option value="02 · Consulta">02 · Consulta</option>
+                    <option value="03 · Medicina general">03 · Medicina general</option>
+                    <option value="04 · Laboratorio">04 · Laboratorio</option>
+                    <option value="05 · Vacunación">05 · Vacunación</option>
+                    <option value="Recepción">Recepción</option>
+                  </select>
+                </label>
+                <label>
+                  Piso
+                  <select id="floor-input" name="floor">
+                    <option value="1.er piso">1.er piso</option>
+                    <option value="2.º piso">2.º piso</option>
+                  </select>
+                </label>
+                <button type="submit">+ Agregar a la fila</button>
+              </form>
+              <button class="reset-turner-button" id="reset-turner" type="button">Reiniciar turnero de esta sede</button>
+            </section>
+
+            <section class="card promo-card" aria-labelledby="promo-title">
+              <img class="promo-image" id="promo-image" src="assets/doctora-zonamedica.jpg" alt="Doctora con bata blanca">
+              <div class="promo-label"><span aria-hidden="true">+</span> Novedades Zonamedica</div>
+              <h2 class="promo-title" id="promo-title">Tu salud, siempre primero.</h2>
+              <p class="promo-copy" id="promo-copy">Pregunta por nuestros servicios de medicina preventiva y cuida de ti en cada etapa.</p>
+              <div class="promo-footer">
+                <span class="promo-brand">Zonamedica IPS</span>
+                <div class="promo-dots" id="promo-dots" aria-label="Seleccionar anuncio"></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <div class="ticker">
+          <span class="ticker-mark" aria-hidden="true">i</span>
+          <span><strong>Información:</strong> Ten tu documento de identidad a la mano. Si no escuchaste tu turno, puedes pedir ayuda en recepción.</span>
+        </div>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./api-client.js"></script>
+    <script>
+      (() => {
+        let state = { current: null, queue: [], history: [], nextNumber: 1 };
+        let toastTimer;
+        let promoIndex = 0;
+
+        const promos = [
+          {
+            title: "Tu salud, siempre primero.",
+            copy: "Pregunta por nuestros servicios de medicina preventiva y cuida de ti en cada etapa.",
+            image: "assets/doctora-zonamedica.jpg",
+            imageAlt: "Doctora con bata blanca"
+          },
+          {
+            title: "Cuidarte también es prevenir.",
+            copy: "Consulta con nuestro equipo sobre chequeos preventivos y atención integral.",
+            image: "assets/doctor-zonamedica.jpg",
+            imageAlt: "Médico con estetoscopio"
+          },
+          {
+            title: "Un equipo de salud a tu lado.",
+            copy: "Profesionales preparados para acompañarte en cada etapa de tu atención.",
+            image: "assets/medico-preventivo.jpg",
+            imageAlt: "Profesional de salud con uniforme clínico y estetoscopio"
+          }
+        ];
+
+        const $ = (selector) => document.querySelector(selector);
+        const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+        const timeFormatter = new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+        function initials(name) {
+          return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+        }
+
+        function renderCurrent() {
+          const current = state.current;
+          if (!current) {
+            $("#current-name").textContent = "Aún no hay llamados";
+            $("#current-ticket").textContent = "El siguiente paciente aparecerá aquí";
+            $("#current-service").hidden = true;
+            $("#current-module").textContent = "—";
+            $("#current-floor").textContent = "—";
+            $("#current-time").textContent = "Esperando el primer llamado";
+            $("#repeat-call").disabled = true;
+            return;
+          }
+          $("#current-name").textContent = current.name;
+          $("#current-ticket").textContent = `Turno ${current.ticket}`;
+          $("#current-service").textContent = current.service || "";
+          $("#current-service").hidden = !current.service;
+          $("#current-module").textContent = current.module;
+          $("#current-floor").textContent = current.floor;
+          $("#current-time").textContent = `Último llamado · ${timeFormatter.format(current.calledAt)}`;
+          $("#repeat-call").disabled = false;
+        }
+
+        function renderQueue() {
+          $("#queue-count").textContent = state.queue.length;
+          $("#queue-count").setAttribute("aria-label", `${state.queue.length} pacientes en espera`);
+          $("#call-next").disabled = state.queue.length === 0;
+          $("#queue-list").innerHTML = state.queue.length
+            ? state.queue.slice(0, 4).map((patient, index) => `
+              <div class="queue-row">
+                <span class="queue-number">${escapeHtml(patient.ticket)}</span>
+                <span>
+                  <span class="queue-person">${escapeHtml(patient.name)}</span>
+                  <span class="queue-destination">${escapeHtml(patient.module)} · ${escapeHtml(patient.floor)}</span>
+                  ${patient.service ? `<span class="queue-service">${escapeHtml(patient.service)}</span>` : ""}
+                </span>
+                <span class="queue-order">#${index + 1}</span>
+              </div>`).join("")
+            : '<div class="empty-state">No hay pacientes en espera.</div>';
+        }
+
+        function renderHistory() {
+          $("#history-list").innerHTML = state.history.length
+            ? state.history.slice(0, 5).map((patient) => `
+              <div class="history-row">
+                <div class="history-person">
+                  <span class="avatar" aria-hidden="true">${escapeHtml(initials(patient.name))}</span>
+                  <span>
+                    <span class="history-name">${escapeHtml(patient.name)}</span>
+                    <span class="history-destination">${escapeHtml(patient.module)} · ${escapeHtml(patient.floor)}</span>
+                  </span>
+                </div>
+                <span class="history-meta">
+                  <span class="history-ticket">${escapeHtml(patient.ticket)}</span>
+                  <span class="history-time">${timeFormatter.format(patient.calledAt)}</span>
+                </span>
+              </div>`).join("")
+            : '<div class="empty-state">Todavía no hay llamados anteriores.</div>';
+        }
+
+        function showToast(message) {
+          const toast = $("#toast");
+          toast.textContent = message;
+          toast.classList.add("visible");
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 3200);
+        }
+
+        async function repeatCurrentCall() {
+          if (!state.current) return;
+          try {
+            await window.TurneroAPI.repeatCall();
+          } catch (error) {
+            showToast(`No se pudo repetir el llamado: ${error.message}`);
+          }
+        }
+
+        async function callNext() {
+          if (state.queue.length === 0) return;
+          try {
+            await window.TurneroAPI.callNext();
+          } catch (error) {
+            showToast(`No se pudo llamar al siguiente paciente: ${error.message}`);
+          }
+        }
+
+        async function resetTurner() {
+          const confirmed = window.confirm(
+            "Se borrarán los turnos en espera, el llamado actual y el historial de la sede conectada. Esta acción no se puede deshacer. ¿Continuar?"
+          );
+          if (!confirmed) return;
+          const button = $("#reset-turner");
+          button.disabled = true;
+          try {
+            await window.TurneroAPI.resetTurner();
+            showToast("El turnero de esta sede se reinició.");
+          } catch (error) {
+            showToast(`No se pudo reiniciar el turnero: ${error.message}`);
+          } finally {
+            button.disabled = false;
+          }
+        }
+
+        function renderPromos() {
+          const promo = promos[promoIndex];
+          const image = $("#promo-image");
+          $("#promo-title").textContent = promo.title;
+          $("#promo-copy").textContent = promo.copy;
+          if (image.getAttribute("src") !== promo.image) {
+            image.setAttribute("src", promo.image);
+            image.alt = promo.imageAlt;
+          }
+          $("#promo-dots").innerHTML = promos.map((_, index) =>
+            `<button class="promo-dot" type="button" aria-label="Mostrar anuncio ${index + 1}" aria-current="${index === promoIndex}"></button>`
+          ).join("");
+          $("#promo-dots").querySelectorAll("button").forEach((button, index) => {
+            button.addEventListener("click", () => {
+              promoIndex = index;
+              renderPromos();
+            });
+          });
+        }
+
+        function render() {
+          renderCurrent();
+          renderQueue();
+          renderHistory();
+        }
+
+        function updateClock() {
+          const now = new Date();
+          $("#clock-time").textContent = timeFormatter.format(now);
+          $("#clock-date").textContent = new Intl.DateTimeFormat("es-CO", {
+            weekday: "long", day: "numeric", month: "long", year: "numeric"
+          }).format(now);
+        }
+
+        $("#call-next").addEventListener("click", callNext);
+        $("#repeat-call").addEventListener("click", repeatCurrentCall);
+        $("#reset-turner").addEventListener("click", resetTurner);
+        $("#add-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const nameInput = form.querySelector("#patient-input");
+          const name = nameInput.value.trim();
+          if (!name) {
+            nameInput.focus();
+            return;
+          }
+          const submitButton = form.querySelector("button[type='submit']");
+          submitButton.disabled = true;
+          try {
+            const patient = await window.TurneroAPI.addPatient({
+              name,
+              module: $("#module-input").value,
+              floor: $("#floor-input").value
+            });
+            form.reset();
+            nameInput.focus();
+            showToast(`${patient.name} (${patient.ticket}) fue agregado a la fila.`);
+          } catch (error) {
+            showToast(`No se pudo agregar el paciente: ${error.message}`);
+          } finally {
+            submitButton.disabled = false;
+          }
+        });
+
+        render();
+        renderPromos();
+        updateClock();
+        window.TurneroAPI.start((updatedState) => {
+          state = updatedState;
+          render();
+        });
+        window.setInterval(updateClock, 1000);
+        window.setInterval(() => {
+          promoIndex = (promoIndex + 1) % promos.length;
+          renderPromos();
+        }, 9000);
+      })();
+    </script>
+  </body>
+</html>

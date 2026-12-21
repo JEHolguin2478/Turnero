@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: zonamedica-turnero
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: turnero-data
+      mountPath: /data
+      sizeGB: 1

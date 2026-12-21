@@ -1,0 +1,3 @@
+frontend/node_modules/
+old/.venv/
+**/__pycache__/

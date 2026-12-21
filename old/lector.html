@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f8fa">
+    <meta name="description" content="Turnero Ocupacional: entrega de turnos para Zonamedica IPS.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+    <script src="pwa.js" defer></script>
+    <title>Turnero Ocupacional | Registro de turnos</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        --color-brand-blue: #004892;
+        --color-brand-blue-dark: #003a75;
+        --color-brand-navy: #001d39;
+        --color-brand-green: #049648;
+        --color-brand-green-dark: #037a3a;
+        --ink: var(--color-brand-navy);
+        --muted: #74879a;
+        --blue: var(--color-brand-blue);
+        --green: var(--color-brand-green);
+        --line: #e4ebef;
+        font-family: var(--font-sans);
+      }
+
+      * { box-sizing: border-box; }
+      body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: radial-gradient(ellipse at 82% 0%, rgba(35,155,106,.08), transparent 34rem), #f4f7fa; }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      .app-shell { width: min(1120px, 100%); margin: 0 auto; padding: 28px 36px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 48px; }
+      .brand { display: flex; min-width: 0; align-items: center; gap: 18px; }
+      .brand img { display: block; width: clamp(180px, 20vw, 240px); height: auto; }
+      .brand-divider { width: 1px; height: 40px; background: #dce5eb; }
+      .brand-label { color: #64788c; font-size: 13px; font-weight: 650; }
+      .brand-label strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; }
+      .view-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border: 1px solid #e3eaf0; border-radius: 12px; background: rgba(255,255,255,.8); }
+      .view-tab { padding: 9px 13px; border-radius: 8px; color: #718397; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+      .view-tab:hover { background: #f0f5f8; color: var(--blue); }
+      .view-tab[aria-current="page"] { background: #eaf5ef; color: #168150; }
+      main { width: min(720px, 100%); margin: 0 auto; }
+      .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; }
+      .subtitle { margin: 9px 0 24px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+      .card { padding: clamp(22px, 4vw, 36px); border: 1px solid rgba(220,230,237,.9); border-radius: 20px; background: #fff; box-shadow: 0 12px 34px rgba(37,64,89,.06); }
+      .privacy-note { margin: 0 0 25px; padding: 13px 15px; border: 1px solid #d5ecdf; border-radius: 12px; background: #f0faf4; color: #286344; font-size: 13px; line-height: 1.5; }
+      form { display: grid; gap: 17px; }
+      label { display: grid; gap: 7px; color: #415a70; font-size: 12px; font-weight: 750; }
+      input, select { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid #d7e1e8; border-radius: 10px; outline: none; background: #fff; color: var(--ink); }
+      input:focus, select:focus { border-color: #318b68; box-shadow: 0 0 0 3px rgba(49,139,104,.14); }
+      input::placeholder { color: #9aa9b6; }
+      .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .submit-button { display: flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px; margin-top: 5px; padding: 12px 18px; border: 0; border-radius: 11px; background: linear-gradient(110deg, var(--color-brand-green-dark), var(--color-brand-green)); color: #fff; font-weight: 750; box-shadow: 0 8px 18px rgba(4,150,72,.18); }
+      .submit-button:hover { background: linear-gradient(110deg, var(--color-brand-navy), var(--color-brand-green-dark)); }
+      .submit-button:disabled { cursor: wait; opacity: .7; }
+      .result { min-height: 28px; margin: 20px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+      .result.success { color: #168150; font-weight: 700; }
+      .result.error { color: #a43838; font-weight: 700; }
+      .queue-summary { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 17px; border-top: 1px solid #edf1f4; color: var(--muted); font-size: 13px; }
+      .queue-summary strong { color: var(--ink); }
+      .footer { margin-top: 28px; color: #8a9aaa; font-size: 11px; text-align: center; }
+      .view-tab[aria-current="page"] { background: var(--color-brand-blue); color: #fff; }
+      .privacy-note { border-color: #c4e7d0; background: #e8f5ec; color: var(--color-brand-green-dark); }
+      input:focus, select:focus { border-color: var(--color-brand-blue); box-shadow: 0 0 0 3px rgba(0,72,146,.14); }
+      .result.success { color: var(--color-brand-green-dark); }
+      @media (max-width: 760px) {
+        .app-shell { padding: 18px 16px; }
+        .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 32px; }
+        .brand { gap: 12px; }
+        .brand img { width: min(200px, 54vw); }
+        .view-tabs { width: 100%; }
+        .view-tab { flex: 1; padding-right: 8px; padding-left: 8px; text-align: center; }
+      }
+      @media (max-width: 480px) {
+        .form-row { grid-template-columns: 1fr; }
+        .brand-divider, .brand-label { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/zonamedica-logo.png" alt="Zonamedica IPS, Salud de verdad">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <div class="brand-label"><strong>Turnero Ocupacional</strong>Registro de turnos</div>
+        </div>
+        <nav class="view-tabs" aria-label="Vistas del turnero">
+          <a class="view-tab" href="index.html">Panel de atención</a>
+          <a class="view-tab" href="lector.html" aria-current="page">Lector de cédula</a>
+          <a class="view-tab" href="televisor.html">Vista de televisor</a>
+        </nav>
+      </header>
+
+      <main>
+        <p class="eyebrow">Turnero Ocupacional · Zonamedica IPS</p>
+        <h1>Registro de turno</h1>
+        <p class="subtitle">Ingresa los datos del paciente para asignarle el siguiente número y agregarlo a la sala de espera.</p>
+
+        <section class="card" aria-labelledby="form-title">
+          <h2 id="form-title" hidden>Datos del paciente</h2>
+          <p class="privacy-note">La cédula solo se valida por formato; no se consulta ninguna base de datos. El número no se guarda ni se muestra en pantalla. El nombre sí aparecerá en el panel y el televisor.</p>
+          <form id="ticket-form">
+            <label for="document-input">
+              Número de cédula
+              <input id="document-input" name="document" type="text" inputmode="numeric" pattern="[0-9]{6,10}" minlength="6" maxlength="10" placeholder="Escribe de 6 a 10 dígitos" autocomplete="off" required>
+            </label>
+            <label for="service-input">
+              Tipo de examen ocupacional o solicitud
+              <select id="service-input" name="service" required>
+                <option value="" selected disabled>Selecciona el servicio</option>
+                <optgroup label="Exámenes ocupacionales">
+                  <option>Examen de ingreso</option>
+                  <option>Examen periódico</option>
+                  <option>Examen de retiro o egreso</option>
+                  <option>Reintegro o post-incapacidad</option>
+                  <option>Cambio de ocupación</option>
+                  <option>Evaluación para trabajo en alturas</option>
+                  <option>Manipulación de alimentos</option>
+                </optgroup>
+                <optgroup label="Otros servicios de la IPS">
+                  <option>Consulta médica general</option>
+                  <option>Laboratorio clínico</option>
+                  <option>Optometría</option>
+                  <option>Audiometría</option>
+                  <option>Espirometría</option>
+                  <option>Vacunación</option>
+                  <option>Entrega de resultados</option>
+                  <option>Otra solicitud</option>
+                </optgroup>
+              </select>
+            </label>
+            <label for="patient-input">
+              Nombre completo
+              <input id="patient-input" name="patient" type="text" maxlength="80" placeholder="Nombre y apellidos" autocomplete="off" required>
+            </label>
+            <div class="form-row">
+              <label for="module-input">
+                Consultorio o recepción
+                <select id="module-input" name="module">
+                  <option value="02 · Consulta">02 · Consulta</option>
+                  <option value="03 · Medicina general">03 · Medicina general</option>
+                  <option value="04 · Laboratorio">04 · Laboratorio</option>
+                  <option value="05 · Vacunación">05 · Vacunación</option>
+                  <option value="Recepción">Recepción</option>
+                </select>
+              </label>
+              <label for="floor-input">
+                Piso
+                <select id="floor-input" name="floor">
+                  <option value="1.er piso">1.er piso</option>
+                  <option value="2.º piso">2.º piso</option>
+                </select>
+              </label>
+            </div>
+            <button class="submit-button" id="submit-button" type="submit">Asignar turno y agregar a la fila <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="result" id="result" role="status" aria-live="polite">El turno se agregará automáticamente a la fila de espera.</p>
+          <div class="queue-summary">
+            <span>Pacientes esperando</span>
+            <strong id="queue-count">—</strong>
+          </div>
+        </section>
+      </main>
+      <footer class="footer">Gracias por confiar en nosotros · Zonamedica IPS · Salud de verdad</footer>
+    </div>
+
+    <script src="./api-client.js"></script>
+    <script>
+      (() => {
+        const form = document.querySelector("#ticket-form");
+        const documentInput = document.querySelector("#document-input");
+        const nameInput = document.querySelector("#patient-input");
+        const submitButton = document.querySelector("#submit-button");
+        const result = document.querySelector("#result");
+        let state = null;
+        let submitting = false;
+        submitButton.disabled = true;
+
+        function renderQueueCount() {
+          document.querySelector("#queue-count").textContent = state ? String(state.queue.length) : "—";
+        }
+
+        function showResult(message, kind) {
+          result.textContent = message;
+          result.classList.toggle("success", kind === "success");
+          result.classList.toggle("error", kind === "error");
+        }
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (!state) return;
+
+          const documentNumber = documentInput.value.trim();
+          if (!/^\d{6,10}$/.test(documentNumber)) {
+            documentInput.setCustomValidity("Ingresa una cédula de 6 a 10 dígitos.");
+            documentInput.reportValidity();
+            return;
+          }
+          documentInput.setCustomValidity("");
+
+          const name = nameInput.value.trim();
+          if (!name) {
+            nameInput.focus();
+            showResult("Escribe el nombre completo del paciente.", "error");
+            return;
+          }
+
+          const service = document.querySelector("#service-input").value;
+          if (!service) {
+            document.querySelector("#service-input").focus();
+            showResult("Selecciona el examen o servicio que solicita el paciente.", "error");
+            return;
+          }
+
+          submitting = true;
+          submitButton.disabled = true;
+          try {
+            const patient = await window.TurneroAPI.addPatient({
+              name,
+              service,
+              module: document.querySelector("#module-input").value,
+              floor: document.querySelector("#floor-input").value
+            });
+            documentInput.value = "";
+            form.reset();
+            showResult(`Turno ${patient.ticket} asignado a ${name} para ${service}. Ya está en la sala de espera.`, "success");
+            documentInput.focus();
+          } catch (error) {
+            showResult(`No se pudo guardar el turno: ${error.message}`, "error");
+          } finally {
+            submitting = false;
+            submitButton.disabled = !state;
+          }
+        });
+
+        documentInput.addEventListener("input", () => documentInput.setCustomValidity(""));
+        renderQueueCount();
+        window.TurneroAPI.start((updatedState) => {
+          state = updatedState;
+          renderQueueCount();
+          submitButton.disabled = submitting;
+        }, (message, kind) => {
+          if (kind === "error") showResult(message, "error");
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "Turnero Ocupacional | Zonamedica IPS",
+  "short_name": "Turnero",
+  "description": "Gestión de turnos de atención para Zonamedica IPS.",
+  "lang": "es-CO",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fa",
+  "theme_color": "#f4f8fa",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lector de cédula",
+      "short_name": "Nuevo turno",
+      "url": "./lector.html",
+      "icons": [{ "src": "./assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Vista de televisor",
+      "short_name": "Televisor",
+      "url": "./televisor.html",
+      "icons": [{ "src": "./assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
+  ]
+}
