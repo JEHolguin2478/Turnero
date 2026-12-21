@@ -7,7 +7,8 @@ use PDO;
 
 final class Db
 {
-    private const VERSION_ESQUEMA = 2;
+    // 3: usuarios.sede_id y un usuario de recepción por sede.
+    private const VERSION_ESQUEMA = 3;
 
     private static ?PDO $pdo = null;
     private static array $config = [];
@@ -42,8 +43,15 @@ final class Db
     private static function inicializar(): void
     {
         $pdo = self::$pdo;
-        if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= self::VERSION_ESQUEMA) {
+        $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
+        if ($version >= self::VERSION_ESQUEMA) {
             return;
+        }
+        // Antes de cambiar una base que ya tiene datos, se guarda una copia junto al archivo.
+        $archivo = self::$config['database'];
+        if ($version > 0 && is_file($archivo)) {
+            $pdo->exec("PRAGMA wal_checkpoint(TRUNCATE)");
+            @copy($archivo, $archivo . '.antes-v' . self::VERSION_ESQUEMA . '-' . date('Ymd-His') . '.bak');
         }
         $pdo->exec('BEGIN IMMEDIATE');
         try {
@@ -60,12 +68,34 @@ final class Db
                         $insert->execute([$u['usuario'], $u['nombre'], $hash, $u['rol'], self::ahora()]);
                     }
                 }
+                self::migrarSedesDeUsuarios($pdo);
                 $pdo->exec('PRAGMA user_version = ' . self::VERSION_ESQUEMA);
             }
             $pdo->exec('COMMIT');
         } catch (\Throwable $error) {
             $pdo->exec('ROLLBACK');
             throw $error;
+        }
+    }
+
+    /**
+     * Versión 3: agrega usuarios.sede_id a bases antiguas y crea un usuario de recepción por sede
+     * (recepcion.norte, recepcion.68, …) con la contraseña inicial. No toca usuarios que ya existan.
+     */
+    private static function migrarSedesDeUsuarios(PDO $pdo): void
+    {
+        $columnas = $pdo->query('PRAGMA table_info(usuarios)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array('sede_id', $columnas, true)) {
+            $pdo->exec('ALTER TABLE usuarios ADD COLUMN sede_id TEXT REFERENCES sedes(id)');
+        }
+        $hash = password_hash(self::$config['password_inicial'], PASSWORD_BCRYPT, Auth::PASSWORD_OPTIONS);
+        $insert = $pdo->prepare(
+            "INSERT OR IGNORE INTO usuarios (usuario, nombre, password_hash, rol, sede_id, password_inicial, creado_en)
+             VALUES (?, ?, ?, 'operador', ?, 1, ?)"
+        );
+        foreach ($pdo->query('SELECT id, nombre FROM sedes WHERE activa = 1 ORDER BY nombre')->fetchAll() as $sede) {
+            $corto = preg_replace('/^sede-/', '', $sede['id']);
+            $insert->execute(["recepcion.$corto", "Recepción {$sede['nombre']}", $hash, $sede['id'], self::ahora()]);
         }
     }
 

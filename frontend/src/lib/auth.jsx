@@ -58,4 +58,4 @@ export function AuthProvider({ children }) {
 export const useAuth = () => useContext(AuthContext);
 
 /** Ruta inicial según el rol del usuario. */
-export const inicioPorRol = (rol) => (rol === "pantalla" ? "/televisor" : "/recepcion");
+export const inicioPorRol = (rol) => (rol === "pantalla" ? "/televisor" : rol === "admin" ? "/dashboard" : "/recepcion");

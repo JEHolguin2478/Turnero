@@ -19,19 +19,29 @@ Aplicación web para registrar pacientes, administrar la fila de espera por cons
 | `recepcion` | `Zonamedica2026` | Operador | Recepción, consultorio y televisor |
 | `consultorio` | `Zonamedica2026` | Operador | Recepción, consultorio y televisor |
 | `televisor` | `Zonamedica2026` | Pantalla | Solo el televisor |
+| `recepcion.norte` | `Zonamedica2026` | Operador · **Sede Norte** | Recepción, consultorio y televisor, solo de Sede Norte |
+| `recepcion.68` | `Zonamedica2026` | Operador · **Sede 68** | Lo mismo, solo de Sede 68 |
+| `recepcion.cota` | `Zonamedica2026` | Operador · **Sede Cota** | Lo mismo, solo de Sede Cota |
+| `recepcion.americas` | `Zonamedica2026` | Operador · **Sede Américas** | Lo mismo, solo de Sede Américas |
+| `recepcion.soledad` | `Zonamedica2026` | Operador · **Sede Soledad** | Lo mismo, solo de Sede Soledad |
 
 Mientras un usuario tenga la contraseña inicial, la aplicación muestra un aviso para cambiarla en **Mi cuenta** (clic en tu nombre, arriba a la derecha). Cámbiala antes de usar el sistema con pacientes reales: esta contraseña está escrita en este archivo.
 
 ## Sedes
 
-El inicio de sesión no pide sede y los usuarios no pertenecen a ninguna. Cada equipo elige en la barra superior la sede en la que está trabajando, y el navegador la recuerda. Así, el televisor de Cota queda siempre en Cota, aunque use el mismo usuario que el de Norte. En **Reportes**, el administrador puede ver una sede o todas juntas.
+El inicio de sesión no pide sede. Cada usuario puede tener una **sede asignada** (menú **Usuarios** → Sede):
+
+- **Con sede** (por ejemplo `recepcion.cota`): solo ve y registra turnos de su sede. La sede aparece fija en pantalla y no se puede cambiar. El servidor también lo exige: aunque alguien modifique el navegador, no puede consultar ni cambiar datos de otra sede.
+- **Sin sede** ("Todas las sedes"): elige la sede en cada pantalla (Recepción, Consultorio, Televisor) y el navegador la recuerda. Es el caso del administrador, que además ve el **Dashboard** con todas las sedes juntas.
+
+Si se cambia la sede de un usuario, se cierran sus sesiones abiertas para que vuelva a entrar ya con la sede nueva. Los usuarios `recepcion.<sede>` se crearon automáticamente al actualizar la base (versión 3); antes de actualizarla se guardó una copia `data/turnero.sqlite.antes-v3-….bak`.
 
 ## Control de usuarios
 
 Todo se hace desde la aplicación, con el usuario `admin`, en el menú **Usuarios**:
 
-- **Crear un usuario:** usuario para entrar, nombre visible, rol y contraseña inicial. Al entrar por primera vez verá el aviso para cambiarla.
-- **Editar:** cambiar el nombre o el rol.
+- **Crear un usuario:** usuario para entrar, nombre visible, rol, sede y contraseña inicial. Al entrar por primera vez verá el aviso para cambiarla.
+- **Editar:** cambiar el nombre, el rol o la sede.
 - **Desactivar o activar:** un usuario desactivado no puede entrar y sus sesiones abiertas se cierran de inmediato. No se borra, para conservar el historial de los turnos que registró.
 - **Asignar contraseña nueva:** cuando alguien olvidó la suya. Se cierran sus sesiones abiertas.
 - **Mi cuenta:** cada usuario puede cambiar su propia contraseña. Debe tener mínimo 10 caracteres.

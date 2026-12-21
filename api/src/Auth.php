@@ -31,7 +31,7 @@ final class Auth
         }
 
         $row = Db::one(
-            'SELECT id, usuario, nombre, rol, password_inicial, password_hash FROM usuarios WHERE usuario = ? AND activo = 1',
+            'SELECT id, usuario, nombre, rol, sede_id, password_inicial, password_hash FROM usuarios WHERE usuario = ? AND activo = 1',
             [$usuario]
         );
         $valido = password_verify($password, $row['password_hash'] ?? self::DUMMY_HASH) && $row !== null;
@@ -70,7 +70,7 @@ final class Auth
                 throw new ApiError(401, 'Inicia sesión para continuar.');
             }
             $row = Db::one(
-                'SELECT u.id, u.usuario, u.nombre, u.rol, u.password_inicial
+                'SELECT u.id, u.usuario, u.nombre, u.rol, u.sede_id, u.password_inicial
                  FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
                  WHERE s.token_hash = ? AND s.expira_en > ? AND u.activo = 1',
                 [hash('sha256', $token), Db::ahora()]
@@ -93,6 +93,8 @@ final class Auth
             'usuario' => $row['usuario'],
             'nombre' => $row['nombre'],
             'rol' => $row['rol'],
+            // Sede fija del usuario (null = puede elegir cualquiera).
+            'sede_id' => $row['sede_id'] ?? null,
             'password_inicial' => (bool) $row['password_inicial'],
         ];
     }

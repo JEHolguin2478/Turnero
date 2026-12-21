@@ -9,9 +9,10 @@ final class Usuarios
     public static function listar(): array
     {
         return array_map(self::formatear(...), Db::all(
-            'SELECT u.id, u.usuario, u.nombre, u.rol, u.activo, u.password_inicial, u.creado_en,
+            'SELECT u.id, u.usuario, u.nombre, u.rol, u.sede_id, sd.nombre AS sede, u.activo, u.password_inicial, u.creado_en,
                     (SELECT MAX(s.creado_en) FROM sesiones s WHERE s.usuario_id = u.id) AS ultimo_ingreso
-             FROM usuarios u ORDER BY u.activo DESC, u.rol, u.nombre'
+             FROM usuarios u LEFT JOIN sedes sd ON sd.id = u.sede_id
+             ORDER BY u.activo DESC, u.rol, sd.nombre, u.nombre'
         ));
     }
 
@@ -20,37 +21,41 @@ final class Usuarios
         $usuario = self::validarUsuario($body);
         $nombre = Http::text($body, 'nombre', 'El nombre', 2, 100);
         $rol = self::validarRol($body);
+        $sedeId = self::validarSede($body, $rol);
         $password = self::validarPassword($body, 'password', $config);
 
         if (Db::one('SELECT id FROM usuarios WHERE usuario = ?', [$usuario]) !== null) {
             throw new ApiError(409, "Ya existe un usuario llamado '$usuario'.");
         }
         Db::run(
-            'INSERT INTO usuarios (usuario, nombre, password_hash, rol, password_inicial, creado_en) VALUES (?, ?, ?, ?, 1, ?)',
-            [$usuario, $nombre, Auth::hash($password), $rol, Db::ahora()]
+            'INSERT INTO usuarios (usuario, nombre, password_hash, rol, sede_id, password_inicial, creado_en) VALUES (?, ?, ?, ?, ?, 1, ?)',
+            [$usuario, $nombre, Auth::hash($password), $rol, $sedeId, Db::ahora()]
         );
         return self::buscar((int) Db::pdo()->lastInsertId());
     }
 
-    /** Cambia nombre, rol o estado (activo/inactivo) de un usuario. */
+    /** Cambia nombre, rol, sede o estado (activo/inactivo) de un usuario. */
     public static function actualizar(array $admin, int $id, array $body): array
     {
         $actual = self::buscar($id);
         $nombre = array_key_exists('nombre', $body) ? Http::text($body, 'nombre', 'El nombre', 2, 100) : $actual['nombre'];
         $rol = array_key_exists('rol', $body) ? self::validarRol($body) : $actual['rol'];
         $activo = array_key_exists('activo', $body) ? (bool) $body['activo'] : $actual['activo'];
+        $sedeId = array_key_exists('sede_id', $body) ? self::validarSede($body, $rol) : ($rol === 'admin' ? null : $actual['sede_id']);
 
         if ($id === (int) $admin['id'] && ($rol !== 'admin' || !$activo)) {
             throw new ApiError(409, 'No puedes quitarte el rol de administrador ni desactivar tu propio usuario.');
         }
 
-        return Db::transaction(function () use ($id, $nombre, $rol, $activo): array {
-            Db::run('UPDATE usuarios SET nombre = ?, rol = ?, activo = ? WHERE id = ?', [$nombre, $rol, $activo ? 1 : 0, $id]);
+        $cambioSede = $sedeId !== $actual['sede_id'];
+        return Db::transaction(function () use ($id, $nombre, $rol, $activo, $sedeId, $cambioSede): array {
+            Db::run('UPDATE usuarios SET nombre = ?, rol = ?, sede_id = ?, activo = ? WHERE id = ?', [$nombre, $rol, $sedeId, $activo ? 1 : 0, $id]);
             if ((int) Db::one("SELECT COUNT(*) AS n FROM usuarios WHERE rol = 'admin' AND activo = 1")['n'] === 0) {
                 throw new ApiError(409, 'Debe quedar al menos un administrador activo.');
             }
-            if (!$activo) {
-                Db::run('DELETE FROM sesiones WHERE usuario_id = ?', [$id]); // lo saca de todos los equipos
+            if (!$activo || $cambioSede) {
+                // Lo saca de todos los equipos: al volver a entrar ya trabaja con su sede nueva.
+                Db::run('DELETE FROM sesiones WHERE usuario_id = ?', [$id]);
             }
             return self::buscar($id);
         });
@@ -81,7 +86,7 @@ final class Usuarios
         Db::run('UPDATE usuarios SET password_hash = ?, password_inicial = 0 WHERE id = ?', [Auth::hash($nueva), $user['id']]);
         // Cierra las demás sesiones de este usuario; conserva la actual.
         Db::run('DELETE FROM sesiones WHERE usuario_id = ? AND token_hash <> ?', [$user['id'], hash('sha256', (string) Http::bearerToken())]);
-        return Auth::publicUser(Db::one('SELECT id, usuario, nombre, rol, password_inicial FROM usuarios WHERE id = ?', [$user['id']]));
+        return Auth::publicUser(Db::one('SELECT id, usuario, nombre, rol, sede_id, password_inicial FROM usuarios WHERE id = ?', [$user['id']]));
     }
 
     // ---------------------------------------------------------------------
@@ -89,7 +94,9 @@ final class Usuarios
     private static function buscar(int $id): array
     {
         $row = Db::one(
-            'SELECT id, usuario, nombre, rol, activo, password_inicial, creado_en, NULL AS ultimo_ingreso FROM usuarios WHERE id = ?',
+            'SELECT u.id, u.usuario, u.nombre, u.rol, u.sede_id, sd.nombre AS sede, u.activo, u.password_inicial, u.creado_en,
+                    NULL AS ultimo_ingreso
+             FROM usuarios u LEFT JOIN sedes sd ON sd.id = u.sede_id WHERE u.id = ?',
             [$id]
         );
         if ($row === null) {
@@ -122,6 +129,19 @@ final class Usuarios
             throw new ApiError(422, 'El rol debe ser admin, operador o pantalla.');
         }
         return $rol;
+    }
+
+    /** Sede del usuario: vacía = todas las sedes. El administrador siempre ve todas. */
+    private static function validarSede(array $body, string $rol): ?string
+    {
+        $sedeId = $body['sede_id'] ?? null;
+        if ($rol === 'admin' || $sedeId === null || $sedeId === '') {
+            return null;
+        }
+        if (!is_string($sedeId) || Db::one('SELECT id FROM sedes WHERE id = ? AND activa = 1', [$sedeId]) === null) {
+            throw new ApiError(422, 'La sede seleccionada no existe.');
+        }
+        return $sedeId;
     }
 
     private static function validarPassword(array $body, string $campo, array $config): string

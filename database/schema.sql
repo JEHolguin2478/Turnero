@@ -8,13 +8,15 @@ CREATE TABLE IF NOT EXISTS sedes (
   activa  INTEGER NOT NULL DEFAULT 1
 );
 
--- Los usuarios no pertenecen a una sede: cada equipo elige en qué sede está trabajando.
+-- sede_id: sede a la que pertenece el usuario. Con sede, solo ve y opera esa sede (el API lo exige).
+-- Sin sede (NULL): puede trabajar en cualquier sede; es el caso del administrador.
 CREATE TABLE IF NOT EXISTS usuarios (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario           TEXT    NOT NULL UNIQUE COLLATE NOCASE,
   nombre            TEXT    NOT NULL,
   password_hash     TEXT    NOT NULL,
   rol               TEXT    NOT NULL DEFAULT 'operador' CHECK (rol IN ('admin', 'operador', 'pantalla')),
+  sede_id           TEXT    REFERENCES sedes(id),
   activo            INTEGER NOT NULL DEFAULT 1,
   password_inicial  INTEGER NOT NULL DEFAULT 0,   -- 1 = todavía usa la contraseña que le asignaron
   creado_en         TEXT    NOT NULL

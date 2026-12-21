@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { ROLES, useAuth } from "../lib/auth";
 import { formatoHora } from "../lib/formato";
+import { useSede } from "../lib/sede";
 import { Cargando, Mensaje, Titulo } from "../components/ui";
 
 const DESCRIPCION_ROL = {
@@ -9,7 +10,7 @@ const DESCRIPCION_ROL = {
   operador: "Recepción, consultorio y televisor",
   pantalla: "Solo el televisor (nombre abreviado)",
 };
-const NUEVO = { usuario: "", nombre: "", rol: "operador", password: "" };
+const NUEVO = { usuario: "", nombre: "", rol: "operador", sede_id: "", password: "" };
 
 function fechaCorta(valor) {
   if (!valor) return "Nunca";
@@ -27,10 +28,27 @@ function SelectorRol({ id, value, onChange, disabled }) {
   );
 }
 
+/** Sede del usuario. "Todas las sedes" = puede elegir la sede en cada equipo. */
+function SelectorSedeUsuario({ id, value, onChange, rol }) {
+  const { sedes } = useSede();
+  if (rol === "admin") {
+    return <p className="rounded-lg bg-slate-100 px-3 py-2.5 text-sm text-slate-600">El administrador ve todas las sedes.</p>;
+  }
+  return (
+    <select id={id} className="campo" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Todas las sedes</option>
+      {sedes.map((s) => (
+        <option key={s.id} value={s.id}>{s.nombre}</option>
+      ))}
+    </select>
+  );
+}
+const AYUDA_SEDE = "Con una sede, el usuario solo ve y registra turnos de esa sede.";
+
 /** Fila de un usuario con edición en línea. */
 function FilaUsuario({ u, esYo, onGuardado, onError }) {
   const [abierto, setAbierto] = useState(false);
-  const [datos, setDatos] = useState({ nombre: u.nombre, rol: u.rol });
+  const [datos, setDatos] = useState({ nombre: u.nombre, rol: u.rol, sede_id: u.sede_id ?? "" });
   const [password, setPassword] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -63,7 +81,7 @@ function FilaUsuario({ u, esYo, onGuardado, onError }) {
             {u.nombre} {esYo && <span className="text-xs font-normal text-slate-500">(tú)</span>}
           </p>
           <p className="text-sm text-slate-500">
-            <code className="text-slate-700">{u.usuario}</code> · {ROLES[u.rol]} · último ingreso: {fechaCorta(u.ultimo_ingreso)}
+            <code className="text-slate-700">{u.usuario}</code> · {ROLES[u.rol]} · {u.rol === "admin" ? "Todas las sedes" : u.sede ?? "Todas las sedes"} · último ingreso: {fechaCorta(u.ultimo_ingreso)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -97,6 +115,12 @@ function FilaUsuario({ u, esYo, onGuardado, onError }) {
               <label htmlFor={`rol-${u.id}`} className="etiqueta">Rol</label>
               <SelectorRol id={`rol-${u.id}`} value={datos.rol} disabled={esYo} onChange={(rol) => setDatos((d) => ({ ...d, rol }))} />
               <p className="mt-1 text-xs text-slate-500">{DESCRIPCION_ROL[datos.rol]}</p>
+            </div>
+            <div>
+              <label htmlFor={`sede-${u.id}`} className="etiqueta">Sede</label>
+              <SelectorSedeUsuario id={`sede-${u.id}`} rol={datos.rol} value={datos.sede_id}
+                onChange={(sede_id) => setDatos((d) => ({ ...d, sede_id }))} />
+              {datos.rol !== "admin" && <p className="mt-1 text-xs text-slate-500">{AYUDA_SEDE} Si la cambias, se cierra su sesión.</p>}
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="btn-primario" disabled={ocupado}>Guardar</button>
@@ -173,16 +197,21 @@ export default function Usuarios() {
           <div>
             <label htmlFor="n-usuario" className="etiqueta">Usuario (para iniciar sesión)</label>
             <input id="n-usuario" className="campo" required minLength={3} maxLength={40} pattern="[a-zA-Z0-9._\-]+" autoComplete="off"
-              title="Letras sin tilde, números, punto, guion o guion bajo" value={nuevo.usuario} onChange={cambiar("usuario")} placeholder="ej.: laboratorio.cota" />
+              title="Letras sin tilde, números, punto, guion o guion bajo" value={nuevo.usuario} onChange={cambiar("usuario")} placeholder="ej.: recepcion.cota" />
           </div>
           <div>
             <label htmlFor="n-nombre" className="etiqueta">Nombre visible</label>
-            <input id="n-nombre" className="campo" required minLength={2} maxLength={100} value={nuevo.nombre} onChange={cambiar("nombre")} placeholder="ej.: Laboratorio Cota" />
+            <input id="n-nombre" className="campo" required minLength={2} maxLength={100} value={nuevo.nombre} onChange={cambiar("nombre")} placeholder="ej.: Recepción Sede Cota" />
           </div>
           <div>
             <label htmlFor="n-rol" className="etiqueta">Rol</label>
             <SelectorRol id="n-rol" value={nuevo.rol} onChange={(rol) => setNuevo((n) => ({ ...n, rol }))} />
             <p className="mt-1 text-xs text-slate-500">{DESCRIPCION_ROL[nuevo.rol]}</p>
+          </div>
+          <div>
+            <label htmlFor="n-sede" className="etiqueta">Sede</label>
+            <SelectorSedeUsuario id="n-sede" rol={nuevo.rol} value={nuevo.sede_id} onChange={(sede_id) => setNuevo((n) => ({ ...n, sede_id }))} />
+            {nuevo.rol !== "admin" && <p className="mt-1 text-xs text-slate-500">{AYUDA_SEDE}</p>}
           </div>
           <div>
             <label htmlFor="n-password" className="etiqueta">Contraseña inicial</label>

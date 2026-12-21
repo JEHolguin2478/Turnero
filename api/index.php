@@ -54,6 +54,7 @@ $routes = [
     ['POST', '#^/consultorios/(\d+)/llamar-siguiente$#', fn ($id) => Turnos::llamarSiguiente(Auth::user(PERSONAL), $sedeCon(PERSONAL), (int) $id)],
 
     // Solo administrador
+    ['GET',  '#^/dashboard$#', fn () => $sesion(ADMIN) ? Turnos::dashboard() : null],
     ['GET',  '#^/reportes$#', fn () => $sesion(ADMIN) ? Turnos::reporte(isset($_GET['fecha']) ? (string) $_GET['fecha'] : null) : null],
     ['GET',  '#^/usuarios$#', fn () => $sesion(ADMIN) ? Usuarios::listar() : null],
     ['POST', '#^/usuarios$#', fn () => $sesion(ADMIN) ? Usuarios::crear(Http::body(), $config) : null, 201],

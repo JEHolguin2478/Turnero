@@ -86,6 +86,7 @@ export const api = {
   /** sede: id de una sede o "todas". */
   reporte: (fecha, sede) => request(`/reportes${fecha ? `?fecha=${encodeURIComponent(fecha)}` : ""}`, { sede }),
 
+  dashboard: () => request("/dashboard"),
   usuarios: () => request("/usuarios"),
   crearUsuario: (datos) => post("/usuarios", datos),
   actualizarUsuario: (id, datos) => post(`/usuarios/${id}`, datos),
